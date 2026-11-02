@@ -1,0 +1,179 @@
+name: microservice-scapfold
+
+x-common-environment: &common-environment
+  NODE_ENV: production
+  LOG_LEVEL: info
+  LOG_TO_FILE: "false"
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: microservice_scapfold
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/services/auth-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      PORT: "4001"
+    networks:
+      - backend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4001/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  user-service:
+    build:
+      context: .
+      dockerfile: apps/services/user-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      PORT: "4002"
+      MONGODB_URI: mongodb://mongo:27017/microservice_scapfold_user
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4002/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  example-service:
+    build:
+      context: .
+      dockerfile: apps/services/example-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      PORT: "4003"
+      MONGODB_URI: mongodb://mongo:27017/microservice_scapfold_example
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4003/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # BEGIN GENERATED SERVICES
+  notification-service:
+    build:
+      context: .
+      dockerfile: apps/services/notification-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      PORT: "4004"
+      MONGODB_URI: mongodb://mongo:27017/microservice_scapfold_notification
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4004/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+  # END GENERATED SERVICES
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-environment
+      PORT: "4000"
+      AUTH_SERVICE_URL: http://auth-service:4001
+      USER_SERVICE_URL: http://user-service:4002
+      EXAMPLE_SERVICE_URL: http://example-service:4003
+      # BEGIN GENERATED GATEWAY ENVIRONMENT
+      NOTIFICATION_SERVICE_URL: http://notification-service:4004
+      # END GENERATED GATEWAY ENVIRONMENT
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      example-service:
+        condition: service_healthy
+      # BEGIN GENERATED GATEWAY DEPENDENCIES
+      notification-service:
+        condition: service_healthy
+      # END GENERATED GATEWAY DEPENDENCIES
+    ports:
+      - "4000:4000"
+    networks:
+      - backend
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  mongo-data:
+
+networks:
+  backend:
+    driver: bridge
