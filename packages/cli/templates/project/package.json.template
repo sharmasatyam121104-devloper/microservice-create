@@ -1,0 +1,60 @@
+{
+  "name": "{{projectName}}",
+  "version": "0.1.0",
+  "private": true,
+  "description": "{{projectDescription}}",
+  "type": "module",
+  "workspaces": [
+    "apps/api-gateway",
+    "apps/services/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.15.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "npm run dev:all",
+    "dev:all": "node scripts/dev-all.mjs",
+    "stop:all": "node scripts/stop-all.mjs",
+    "dev:gateway": "npm run dev --workspace @microservice-scapfold/api-gateway",
+    "build": "npm run build:all",
+    "build:all": "npm run build:packages && npm run build --workspaces --if-present",
+    "build:packages": "npm run build --workspace @microservice-scapfold/shared-types && npm run build --workspace @microservice-scapfold/config && npm run build --workspace @microservice-scapfold/errors && npm run build --workspace @microservice-scapfold/logger && npm run build --workspace @microservice-scapfold/database && npm run build --workspace @microservice-scapfold/http-client && npm run build --workspace @microservice-scapfold/messaging && npm run build --workspace @microservice-scapfold/telemetry && npm run build --workspace @microservice-scapfold/security && npm run build --workspace microservice-create",
+    "build:services": "npm run build --workspace @microservice-scapfold/api-gateway",
+    "typecheck": "npm run typecheck:all",
+    "typecheck:all": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "test": "npm run test:all",
+    "test:all": "npm run build:packages && npm run test --workspaces --if-present",
+    "install:all": "npm install --include=dev --no-audit --no-fund",
+    "uninstall:all": "node scripts/uninstall-all.mjs",
+    "generate:service": "npm run build:packages && tsx scripts/generate-service.ts",
+    "generate:service:help": "tsx scripts/generate-service.ts --help",
+    "msc": "node packages/cli/dist/bin.js",
+    "validate": "node packages/cli/dist/bin.js validate",
+    "doctor": "node packages/cli/dist/bin.js doctor",
+    "health": "node scripts/check-health.mjs",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs --follow",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
+    "docker:config": "docker compose config"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.5",
+    "@types/supertest": "7.2.1",
+    "concurrently": "10.0.6",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "17.14.0",
+    "prettier": "3.9.10",
+    "supertest": "7.3.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "5.0.5"
+  }
+}
