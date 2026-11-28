@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run"{{#ifPrismaDependency}},
+    "postinstall": "prisma generate"{{/ifPrismaDependency}}
   },
   "dependencies": {
     "@microservice-scapfold/config": "0.1.0",
@@ -23,12 +24,14 @@
     "express": "5.3.0",
     "helmet": "8.3.0",
     "jsonwebtoken": "9.0.3",
-{{#ifDatabase}}    "mongoose": "9.11.4",
-{{/ifDatabase}}    "zod": "4.6.7"
+{{#ifPrismaDependency}}    "@prisma/client": "6.19.3",
+{{/ifPrismaDependency}}{{#ifMongodbDependency}}    "mongoose": "9.11.4",
+{{/ifMongodbDependency}}    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bcrypt": "6.0.0",
     "@types/cookie-parser": "1.4.10",
-    "@types/jsonwebtoken": "9.0.10"
+    "@types/jsonwebtoken": "9.0.10"{{#ifPrismaDependency}},
+    "prisma": "6.19.3"{{/ifPrismaDependency}}
   }
 }

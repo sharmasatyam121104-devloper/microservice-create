@@ -51,6 +51,22 @@ export function isValidProjectName(name: string): boolean {
   return /^[a-z][a-z0-9-]*$/.test(name);
 }
 
+export function projectNameFromDirectory(directory: string): string {
+  const normalized = path
+    .basename(path.resolve(directory))
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (isValidProjectName(normalized)) {
+    return normalized;
+  }
+
+  const prefixed = `app-${normalized}`.replace(/-+/g, "-").replace(/-+$/g, "");
+  return isValidProjectName(prefixed) ? prefixed : "my-microservices";
+}
+
 function projectTemplateContext(name: string): Record<string, string | number | boolean> {
   return {
     projectName: name,
@@ -194,7 +210,7 @@ export function formatCreateSuccessLines(
       : "  Existing .env kept; make sure JWT_SECRET is set.",
     "",
     "Next steps:",
-    `  cd ${relativeTarget}`,
+    ...(relativeTarget === "." ? [] : [`  cd ${relativeTarget}`]),
   ];
 
   if (!input.install) {

@@ -1,0 +1,73 @@
+import bcrypt from "bcrypt";
+import { verifyRefreshToken } from "../lib/jwt.js";
+import { UserModel, type UserDocument } from "../models/user.model.js";
+import type { User } from "../types/user.types.js";
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+function toPublicUser(record: UserDocument): User {
+  return {
+    id: record._id.toString(),
+    name: record.name,
+    email: record.email,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
+// registerUser - hashes the password and stores the user with Mongoose
+export async function registerUser(input: RegisterInput): Promise<User> {
+  const existing = await UserModel.findOne({ email: input.email }).exec();
+
+  if (existing) {
+    throw new Error("Email is already registered.");
+  }
+
+  const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
+  const hashedPassword = await bcrypt.hash(input.password, saltRounds);
+  const record = await UserModel.create({
+    name: input.name,
+    email: input.email,
+    password: hashedPassword,
+  });
+
+  return toPublicUser(record);
+}
+
+// loginUser - validates the credentials and returns the user
+export async function loginUser(email: string, password: string): Promise<User> {
+  const record = await UserModel.findOne({ email }).exec();
+
+  if (!record) {
+    throw new Error("Invalid credentials.");
+  }
+
+  const validPassword = await bcrypt.compare(password, record.password);
+
+  if (!validPassword) {
+    throw new Error("Invalid credentials.");
+  }
+
+  return toPublicUser(record);
+}
+
+// refreshToken - resolves the user behind a valid refresh token
+export async function refreshToken(token: string): Promise<User> {
+  const payload = verifyRefreshToken(token);
+  const record = await UserModel.findById(payload.userId).exec();
+
+  if (!record) {
+    throw new Error("User not found.");
+  }
+
+  return toPublicUser(record);
+}

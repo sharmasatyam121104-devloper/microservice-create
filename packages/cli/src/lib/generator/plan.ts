@@ -7,6 +7,7 @@ import {
   type RegisteredService,
   type ServiceRegistry,
 } from "@microservice-scapfold/config";
+import type { AuthDatabase, AuthDatabaseVariant } from "./auth-database.js";
 import { normalizeServiceName, type ServiceNameDetails } from "./names.js";
 import {
   buildModuleContext,
@@ -32,6 +33,7 @@ export interface GenerateServiceInput {
   readonly exposeInDev: boolean;
   readonly dryRun: boolean;
   readonly skipNpm?: boolean;
+  readonly authDatabase?: AuthDatabase;
 }
 
 export interface GenerationPlan {
@@ -40,6 +42,7 @@ export interface GenerationPlan {
   readonly port: number;
   readonly hasDatabase: boolean;
   readonly exposeInDev: boolean;
+  readonly authDatabase?: AuthDatabase;
   readonly serviceDirectory: string;
   readonly registry: ServiceRegistry;
   readonly generatedFiles: ReadonlyMap<string, string>;
@@ -190,12 +193,23 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
   }
 
   const updatedRegistry = updatedRegistryResult.data;
-  const context = buildTemplateContext(details, port, input.hasDatabase, input.exposeInDev);
+  const authVariant: AuthDatabaseVariant = input.authDatabase ?? "none";
+  const context = buildTemplateContext(
+    details,
+    port,
+    input.hasDatabase,
+    input.exposeInDev,
+    input.authDatabase,
+  );
   const generatedFiles = new Map<string, string>();
   const manifestLines = workspaceManifestLines(paths, updatedRegistry).join("\n");
 
   for (const file of serviceTemplateFiles) {
     if (file.databaseOnly === true && !input.hasDatabase) {
+      continue;
+    }
+
+    if (file.authVariants !== undefined && !file.authVariants.includes(authVariant)) {
       continue;
     }
 
@@ -253,6 +267,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     port,
     hasDatabase: input.hasDatabase,
     exposeInDev: input.exposeInDev,
+    ...(input.authDatabase ? { authDatabase: input.authDatabase } : {}),
     serviceDirectory,
     registry: updatedRegistry,
     generatedFiles,

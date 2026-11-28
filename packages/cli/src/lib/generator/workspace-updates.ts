@@ -136,7 +136,7 @@ export function updateRootScripts(
   const scripts = { ...(packageJson.scripts ?? {}) };
   const managedScripts = {
     dev: "npm run dev:all",
-    "dev:all": "node scripts/dev-all.mjs",
+    "dev:all": "node scripts/show-service-urls.mjs all && node scripts/dev-all.mjs",
     "stop:all": "node scripts/stop-all.mjs",
     build: "npm run build:all",
     "build:all": "npm run build:packages && npm run build --workspaces --if-present",
@@ -152,6 +152,7 @@ export function updateRootScripts(
   };
 
   scripts["dev"] = managedScripts.dev;
+  scripts["dev:all"] = managedScripts["dev:all"];
 
   for (const [name, command] of Object.entries(managedScripts)) {
     if (!scripts[name]) {
@@ -160,7 +161,9 @@ export function updateRootScripts(
   }
 
   for (const service of allServices) {
-    scripts[`dev:${serviceShortName(service)}`] = `npm run dev --workspace ${service.packageName}`;
+    const shortName = serviceShortName(service);
+    scripts[`dev:${shortName}`] =
+      `node scripts/show-service-urls.mjs ${shortName} && npm run dev --workspace ${service.packageName}`;
   }
 
   const managedDevKeys = new Set(allServices.map((service) => `dev:${serviceShortName(service)}`));
@@ -169,7 +172,7 @@ export function updateRootScripts(
     if (key.startsWith("dev:") && key !== "dev:all" && !managedDevKeys.has(key)) {
       const command = scripts[key];
 
-      if (typeof command === "string" && command.startsWith("npm run dev --workspace ")) {
+      if (typeof command === "string" && command.includes("npm run dev --workspace ")) {
         delete scripts[key];
       }
     }

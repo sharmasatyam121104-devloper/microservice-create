@@ -6,7 +6,7 @@
     <title>microservice-create — Documentation</title>
     <meta
       name="description"
-      content="Complete documentation for microservice-create: CLI commands, auth flow, architecture, folder structure and FAQ."
+      content="microservice-create docs: CLI commands, auth with MongoDB or Prisma, architecture, FAQ, and dev URL table."
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -29,7 +29,8 @@
           <a href="#auth"><span class="num">04</span> Auth Guide</a>
           <a href="#architecture"><span class="num">05</span> Architecture</a>
           <a href="#folders"><span class="num">06</span> Folder Structure</a>
-          <a href="#faq"><span class="num">07</span> FAQ</a>
+          <a href="#urls"><span class="num">07</span> Services URL Table</a>
+          <a href="#faq"><span class="num">08</span> FAQ</a>
         </nav>
 
         <div class="sidebar-foot">
@@ -40,32 +41,32 @@
 
       <main>
         <header class="topbar">
-          <span class="topbar-title">Docs / Getting started</span>
+          <span class="topbar-title">Docs / Overview</span>
           <span class="topbar-pill"><span class="dot"></span> Stable · v0.1.0</span>
         </header>
 
         <div class="content">
           <section class="section hero" id="home">
             <span class="eyebrow">Documentation</span>
-            <h1>Ship a microservices workspace, not just a folder.</h1>
+            <h1>Ship the whole workspace, not just a folder.</h1>
             <p class="lede">
-              <strong>microservice-create</strong> is a CLI that creates a complete TypeScript
-              microservices project — API gateway, shared packages, scripts, tests and Docker files
-              — then helps you generate services, run the stack and validate it.
+              <strong>microservice-create</strong> is a CLI that turns one command into a working
+              TypeScript microservices project: API gateway, JWT auth, shared packages, dev runner,
+              tests, and Docker files.
             </p>
 
             <div class="hero-card">
-              <span class="code-label">Quick Start</span>
               <div class="code">
-                <pre><code><span class="comment"># create → install → run</span>
-npx microservice-create create my-app
+                <button class="copy-btn" type="button">Copy</button>
+                <span class="label">Quick start</span>
+                <pre><code>npx microservice-create create my-app
 cd my-app
 npm install
-npm run dev</code></pre>
+npm run dev:all</code></pre>
               </div>
-              <p style="margin: 0; color: var(--muted); font-size: 13.5px">
-                Open <code>http://localhost:4000/health</code>. The gateway starts on port 4000;
-                generated services start from port 4004.
+              <p class="muted-small">
+                Prefer the current folder? Run
+                <code>npx microservice-create create .</code> — no <code>cd .</code> needed.
               </p>
             </div>
 
@@ -75,7 +76,34 @@ npm run dev</code></pre>
               </div>
               <div class="hero-stat"><strong>4000</strong><span>gateway port by default</span></div>
               <div class="hero-stat">
-                <strong>4004–4010</strong><span>auto-assigned service ports</span>
+                <strong>4004+</strong><span>generated service ports</span>
+              </div>
+            </div>
+
+            <div class="feature-grid">
+              <div class="feature-card">
+                <span class="feature-chip">Scaffold</span>
+                <h3>Ready on first run</h3>
+                <p>
+                  Service registry, shared packages, gateway routes, scripts, and Docker files are
+                  generated together.
+                </p>
+              </div>
+              <div class="feature-card">
+                <span class="feature-chip">Auth</span>
+                <h3>Choose your database</h3>
+                <p>
+                  Generate auth with MongoDB/Mongoose or PostgreSQL/Prisma, including JWT access and
+                  refresh cookies.
+                </p>
+              </div>
+              <div class="feature-card">
+                <span class="feature-chip">Dev</span>
+                <h3>One command to run all</h3>
+                <p>
+                  <code>dev:all</code> starts the gateway and every service, then prints the URL
+                  table every time.
+                </p>
               </div>
             </div>
           </section>
@@ -84,27 +112,19 @@ npm run dev</code></pre>
             <span class="eyebrow">Start here</span>
             <h2>Getting Started</h2>
             <p class="section-intro">
-              From zero to a running stack in five steps. Commands work on Windows PowerShell and
-              Linux/macOS; both variants are shown.
+              Run <code>npx microservice-create create .</code> inside an empty folder you already
+              created. The dot means “scaffold here”; it is never treated as the project name.
             </p>
 
             <div class="steps">
               <div class="step">
                 <span class="step-num">1</span>
                 <div>
-                  <h3>Create the project</h3>
-                  <p>
-                    The project name is also the default directory. Add <code>--yes</code> to skip
-                    interactive questions, or <code>--dry-run</code> to preview without writing
-                    files.
-                  </p>
+                  <h3>Make a folder and enter it</h3>
                   <div class="code">
-                    <span class="label">Windows (PowerShell)</span>
-                    <pre><code>npx microservice-create create my-app --yes</code></pre>
-                  </div>
-                  <div class="code">
-                    <span class="label">Linux / macOS</span>
-                    <pre><code>npx microservice-create create my-app --yes</code></pre>
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>mkdir my-app-2
+cd my-app-2</code></pre>
                   </div>
                 </div>
               </div>
@@ -112,810 +132,549 @@ npm run dev</code></pre>
               <div class="step">
                 <span class="step-num">2</span>
                 <div>
-                  <h3>Enter the project and check the environment</h3>
+                  <h3>Create in the current folder</h3>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>npx microservice-create create .</code></pre>
+                  </div>
                   <p>
-                    <code>create</code> writes a root <code>.env</code> with a random 96-character
-                    hex <code>JWT_SECRET</code>. An existing <code>.env</code> is never overwritten.
-                    <code>.env.example</code> keeps a development-only placeholder for teammates.
+                    The current folder name becomes the project name. If the folder is
+                    <code>My App 2</code>, it is normalized to <code>my-app-2</code>. The
+                    interactive prompt shows the normalized default:
                   </p>
                   <div class="code">
-                    <span class="label">Both platforms</span>
-                    <pre><code><span class="comment"># Windows</span>
-cd my-app
-Get-Content .env | Select-String JWT_SECRET
-
-<span class="comment"># Linux / macOS</span>
-cd my-app
-grep JWT_SECRET .env</code></pre>
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>Project name [my-app-2]:</code></pre>
                   </div>
+                  <p>Press Enter to accept it. There is no second prompt for <code>.</code>.</p>
                 </div>
               </div>
 
               <div class="step">
                 <span class="step-num">3</span>
                 <div>
-                  <h3>Install dependencies</h3>
-                  <p>
-                    Root <code>npm install</code> installs every npm workspace. The project also
-                    exposes <code>npm run install:all</code> as an explicit alias.
-                  </p>
+                  <h3>Install and start</h3>
                   <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
                     <pre><code>npm install
-<span class="comment"># or</span>
-npm run install:all</code></pre>
-                  </div>
-                </div>
-              </div>
-
-              <div class="step">
-                <span class="step-num">4</span>
-                <div>
-                  <h3>Run the development stack</h3>
-                  <p>
-                    <code>npm run dev</code> delegates to <code>dev:all</code>, which builds shared
-                    packages, checks ports, then starts the gateway and every registered service
-                    with prefixed, colored output.
-                  </p>
-                  <div class="code">
-                    <pre><code>npm run dev
-<span class="comment"># equivalent</span>
 npm run dev:all</code></pre>
                   </div>
-                </div>
-              </div>
-
-              <div class="step">
-                <span class="step-num">5</span>
-                <div>
-                  <h3>Generate a service and verify</h3>
                   <p>
-                    Generate an auth service (or any service name), then run the health checker.
-                    Stop everything with <code>npm run stop:all</code> or Ctrl+C.
+                    The success message starts with <code>npm run dev:all</code>. It never prints
+                    <code>cd .</code> for a current-directory create.
                   </p>
-                  <div class="code">
-                    <pre><code>npx microservice-create generate auth --no-verify
-npm run health
-npm run stop:all</code></pre>
-                  </div>
                 </div>
               </div>
             </div>
 
             <div class="callout">
-              <strong>Tip:</strong> inside a created project you can use
-              <code>npm run msc -- &lt;command&gt;</code> instead of
-              <code>npx microservice-create</code>. Both run the same local CLI.
+              <strong>Non-interactive:</strong> use
+              <code>npx microservice-create create . --yes --no-install --no-git</code> in scripts.
+              Skip <code>--no-install</code> when you want dependencies installed automatically.
             </div>
           </section>
 
           <section class="section" id="commands">
             <span class="eyebrow">Reference</span>
             <h2>CLI Commands</h2>
-            <p class="section-intro">
-              Every command supports <code>--help</code>. Boolean flags also accept their negative
-              form, for example <code>--no-install</code> or <code>--no-verify</code>.
-            </p>
+            <p class="section-intro">The commands you will use most in a created project.</p>
 
             <div class="command-grid">
               <div class="command-card">
-                <h3><span class="command-chip">create</span> New project</h3>
-                <p>
-                  Creates the full workspace: gateway, packages, scripts, registry, Compose files
-                  and CLI.
-                </p>
-                <span class="mini-code"
-                  ><code>npx microservice-create create my-app --yes</code></span
-                >
-                <div class="flags">
-                  Flags: <code>--dir</code>, <code>--install</code>, <code>--git</code>,
-                  <code>--dry-run</code>
+                <h3><span class="command-chip">create</span> New workspace</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx microservice-create create my-app</code></pre>
                 </div>
+                <p>Creates the monorepo, gateway, scripts, registry, and Docker files.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">generate</span> Service or artifact</h3>
-                <p>
-                  Creates a service, module, controller, repository, validator, middleware, test or
-                  database config.
-                </p>
-                <span class="mini-code"
-                  ><code>npx microservice-create generate billing --no-database</code></span
-                >
-                <div class="flags">
-                  Flags: <code>--service</code>, <code>--port</code>, <code>--dry-run</code>,
-                  <code>--no-verify</code>
+                <h3><span class="command-chip">auth</span> Auth with Prisma</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx microservice-create generate service auth --auth-db prisma</code></pre>
                 </div>
+                <p>Generates PostgreSQL/Prisma auth, client, routes, and tests.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">dev</span> Run services</h3>
-                <p>
-                  Runs the whole stack, or only the named registered services, with prefixed output.
-                </p>
-                <span class="mini-code"><code>npx microservice-create dev auth user</code></span>
-                <div class="flags">No names = full stack via <code>dev:all</code></div>
+                <h3><span class="command-chip">service</span> Any service</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx microservice-create generate service billing</code></pre>
+                </div>
+                <p>Adds a tested service, gateway route, and registry entry.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">doctor</span> Health checks</h3>
-                <p>
-                  Checks workspace root, engines, registry, ports, node_modules, scripts, .env and
-                  git.
-                </p>
-                <span class="mini-code"><code>npx microservice-create doctor --json</code></span>
-                <div class="flags">Exit code 1 if any check fails</div>
+                <h3><span class="command-chip">dev:all</span> Full stack</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npm run dev:all</code></pre>
+                </div>
+                <p>Starts gateway and services, and prints the URL table every time.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">build</span> Compile</h3>
-                <p>Runs the root build script, or builds one workspace package only.</p>
-                <span class="mini-code"
-                  ><code
-                    >npx microservice-create build --workspace
-                    "@microservice-scapfold/auth-service"</code
-                  ></span
-                >
-                <div class="flags">Flag: <code>--workspace &lt;package&gt;</code></div>
+                <h3><span class="command-chip">dev:auth</span> Auth only</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npm run dev:auth</code></pre>
+                </div>
+                <p>Prints a warning that the gateway is not running and uses port 4004 directly.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">test</span> Run tests</h3>
-                <p>Runs the root test script, or tests a single workspace package.</p>
-                <span class="mini-code"
-                  ><code
-                    >npx microservice-create test --workspace
-                    "@microservice-scapfold/auth-service"</code
-                  ></span
-                >
-                <div class="flags">Flag: <code>--workspace &lt;package&gt;</code></div>
+                <h3><span class="command-chip">stop:all</span> Stop everything</h3>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npm run stop:all</code></pre>
+                </div>
+                <p>Stops the tracked dev stack and reports ports still in use.</p>
               </div>
-
-              <div class="command-card">
-                <h3><span class="command-chip">validate</span> Static checks</h3>
-                <p>
-                  Runs <code>lint</code>, <code>format:check</code> and
-                  <code>typecheck</code> without running tests.
-                </p>
-                <span class="mini-code"><code>npx microservice-create validate</code></span>
-                <div class="flags">Missing scripts are skipped, not failed</div>
-              </div>
-
-              <div class="command-card">
-                <h3><span class="command-chip">stop</span> Stop the stack</h3>
-                <p>Stops the tracked development runner and reports ports still in use.</p>
-                <span class="mini-code"><code>npx microservice-create stop</code></span>
-                <div class="flags">Delegates to root <code>stop:all</code></div>
-              </div>
-
-              <div class="command-card">
-                <h3><span class="command-chip">info</span> Details</h3>
-                <p>Shows a project summary, or every registry field for one named service.</p>
-                <span class="mini-code"
-                  ><code>npx microservice-create info auth-service --json</code></span
-                >
-                <div class="flags">Flag: <code>--json</code></div>
-              </div>
-
-              <div class="command-card">
-                <h3><span class="command-chip">list</span> Registered services</h3>
-                <p>
-                  Prints NAME, TYPE, PORT, ROUTE and DATABASE; JSON mode returns the raw registry
-                  array.
-                </p>
-                <span class="mini-code"><code>npx microservice-create list --json</code></span>
-                <div class="flags">Flag: <code>--json</code></div>
-              </div>
-
-              <div class="command-card">
-                <h3><span class="command-chip">status</span> Runtime status</h3>
-                <p>
-                  Reads <code>.dev-pids.json</code> and reports runner liveness plus listening
-                  service ports.
-                </p>
-                <span class="mini-code"><code>npx microservice-create status --json</code></span>
-                <div class="flags">Flag: <code>--json</code></div>
-              </div>
-            </div>
-
-            <div class="callout">
-              <strong>Removal:</strong>
-              <code>npx microservice-create generate remove service billing</code> reverses a
-              generated service. <code>generate remove module invoice --service billing</code>
-              removes a module. The gateway cannot be removed.
             </div>
           </section>
 
           <section class="section" id="auth">
-            <span class="eyebrow">Auth Guide</span>
-            <h2>Authentication, end to end</h2>
+            <span class="eyebrow">Auth guide</span>
+            <h2>MongoDB or Prisma</h2>
             <p class="section-intro">
-              Generate an auth service with
-              <code>npx microservice-create generate auth --no-verify</code>. The template adds
-              bcrypt password hashing, signed JWT access/refresh tokens and httpOnly cookies. The
-              router is mounted at the service route prefix, so the endpoints are:
+              Generating a service named <code>auth</code> asks which database it should use. For
+              scripts, choose explicitly with <code>--auth-db mongodb</code> or
+              <code>--auth-db prisma</code>.
             </p>
 
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Method</th>
-                    <th>Endpoint</th>
-                    <th>Purpose</th>
-                    <th>Success</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>POST</code></td>
-                    <td><code>/api/v1/auth/register</code></td>
-                    <td>Create a user and issue tokens</td>
-                    <td>201</td>
-                  </tr>
-                  <tr>
-                    <td><code>POST</code></td>
-                    <td><code>/api/v1/auth/login</code></td>
-                    <td>Verify credentials and issue tokens</td>
-                    <td>200</td>
-                  </tr>
-                  <tr>
-                    <td><code>POST</code></td>
-                    <td><code>/api/v1/auth/refresh</code></td>
-                    <td>Rotate access + refresh tokens</td>
-                    <td>200</td>
-                  </tr>
-                  <tr>
-                    <td><code>POST</code></td>
-                    <td><code>/api/v1/auth/logout</code></td>
-                    <td>Clear both cookies</td>
-                    <td>200</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="auth-cards">
+              <div class="auth-card">
+                <div class="auth-head">
+                  <span class="pill pill-blue">MongoDB</span>
+                  <span class="muted-small">Mongoose</span>
+                </div>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx microservice-create generate service auth --auth-db mongodb</code></pre>
+                </div>
+                <ul class="clean-list">
+                  <li>Uses <code>MONGO_URI</code> and a Mongoose <code>User</code> model.</li>
+                  <li>Works with the local MongoDB container in the generated Compose files.</li>
+                  <li>Routes: register, login, refresh, logout.</li>
+                </ul>
+              </div>
+
+              <div class="auth-card">
+                <div class="auth-head">
+                  <span class="pill pill-indigo">Prisma</span>
+                  <span class="muted-small">PostgreSQL</span>
+                </div>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx microservice-create generate service auth --auth-db prisma</code></pre>
+                </div>
+                <ul class="clean-list">
+                  <li>Uses <code>DATABASE_URL</code> and <code>prisma/schema.prisma</code>.</li>
+                  <li>Runs <code>prisma generate</code> automatically during generation.</li>
+                  <li>Tries <code>prisma db push</code> and warns instead of failing silently.</li>
+                </ul>
+              </div>
             </div>
 
-            <h3>1. Register</h3>
-            <div class="code">
-              <span class="label">Request</span>
-              <pre><code>POST http://localhost:4000/api/v1/auth/register
-Content-Type: application/json
-
-{
-  "name": "Ada Lovelace",
-  "email": "ada@example.com",
-  "password": "a-strong-password"
-}</code></pre>
-            </div>
-            <div class="code">
-              <span class="label">Response · 201</span>
-              <pre><code>{
-  "success": true,
-  "data": {
-    "user": { "id": "&lt;uuid&gt;", "name": "Ada Lovelace", "email": "ada@example.com" },
-    "tokens": { "accessToken": "&lt;jwt&gt;", "refreshToken": "&lt;jwt&gt;" }
-  }
-}</code></pre>
-            </div>
-            <p style="color: var(--muted)">
-              The password is hashed with
-              <code>bcrypt.hash(password, BCRYPT_SALT_ROUNDS || 10)</code>. Duplicate emails return
-              400. The stored user object never contains the plain password.
+            <h3 class="subhead">Prisma setup checklist</h3>
+            <p>
+              After a Prisma auth service is generated, the CLI prints this colorful checklist.
+              Green marks success, amber marks warnings, and blue marks commands.
             </p>
 
-            <h3>2. Login</h3>
-            <div class="code">
-              <pre><code>POST http://localhost:4000/api/v1/auth/login
-Content-Type: application/json
+            <div class="checklist">
+              <div class="check-row ok">
+                <span class="badge badge-ok">OK</span
+                ><span>Auth service generated with Prisma</span>
+              </div>
+              <div class="check-title">Prisma Setup - Do these steps:</div>
 
-{ "email": "ada@example.com", "password": "a-strong-password" }</code></pre>
-            </div>
-            <p style="color: var(--muted)">
-              A missing user or wrong password returns 401 <code>"Invalid credentials."</code>.
-              Success returns the same user + tokens shape as register, and resets both cookies.
-            </p>
+              <div class="check-step">
+                <strong>1. Check if Postgres is running</strong>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>docker ps</code></pre>
+                </div>
+              </div>
 
-            <h3>3. Refresh</h3>
-            <p style="color: var(--muted)">
-              The browser sends the <code>refreshToken</code> cookie automatically to
-              <code>/api/v1/auth/refresh</code>. The server verifies the
-              <code>type: "refresh"</code> claim, looks up the user, then issues a new token pair
-              and rotates both cookies. A missing cookie returns 401
-              <code>"No refresh token provided."</code>
-            </p>
-            <div class="code">
-              <pre><code>POST http://localhost:4000/api/v1/auth/refresh
-Cookie: refreshToken=&lt;jwt&gt;</code></pre>
-            </div>
+              <div class="check-step">
+                <strong>2. Check Postgres PORT</strong>
+                <p class="warn-line">
+                  If Docker shows <code>0.0.0.0:5433-&gt;5432</code>, use <code>5433</code> in
+                  <code>.env</code>, not <code>5432</code>.
+                </p>
+                <p class="warn-line">
+                  If it shows <code>0.0.0.0:5432-&gt;5432</code>, use <code>5432</code>.
+                </p>
+              </div>
 
-            <h3>4. Logout</h3>
-            <p style="color: var(--muted)">
-              Clears <code>accessToken</code> and <code>refreshToken</code> by setting empty values
-              with <code>maxAge: 0</code>. It returns
-              <code>{ "success": true, "message": "Logged out successfully." }</code>. JWTs already
-              issued are not revoked server-side.
-            </p>
+              <div class="check-step">
+                <strong>3. Check Postgres PASSWORD</strong>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>docker inspect my-postgres | Select-String POSTGRES_PASSWORD</code></pre>
+                </div>
+                <p class="warn-line">Put the same password in <code>DATABASE_URL</code>:</p>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>DATABASE_URL="postgresql://postgres:1234@localhost:5433/microservice_scapfold_auth?schema=public"</code></pre>
+                </div>
+              </div>
 
-            <h3>JWTs and cookies</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Token</th>
-                    <th>Payload</th>
-                    <th>Lifetime</th>
-                    <th>Cookie</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Access</td>
-                    <td><code>userId</code>, <code>email</code>, optional <code>name</code></td>
-                    <td><code>JWT_EXPIRES_IN=900</code> (15 min)</td>
-                    <td><code>accessToken</code>, <code>path=/</code></td>
-                  </tr>
-                  <tr>
-                    <td>Refresh</td>
-                    <td>same plus <code>type: "refresh"</code></td>
-                    <td><code>REFRESH_TOKEN_EXPIRES_IN=604800</code> (7 days)</td>
-                    <td><code>refreshToken</code>, <code>path=/api/v1/auth/refresh</code></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p style="color: var(--muted)">
-              Both are signed with <code>JWT_SECRET</code> using <code>jsonwebtoken</code>. The
-              <code>authMiddleware</code> helper checks the <code>accessToken</code> cookie first,
-              then falls back to an <code>Authorization: Bearer &lt;token&gt;</code> header. Apply
-              it to any route you want to protect:
-            </p>
-            <div class="code">
-              <pre><code>import { authMiddleware } from "../middleware/auth.middleware.js";
+              <div class="check-step">
+                <strong>4. Create database if it does not exist</strong>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"</code></pre>
+                </div>
+              </div>
 
-protectedRouter.get("/me", authMiddleware, meHandler);</code></pre>
-            </div>
+              <div class="check-step">
+                <strong>5. Create tables</strong>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                </div>
+              </div>
 
-            <h3>Development vs production cookie settings</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Setting</th>
-                    <th>Development</th>
-                    <th>Production</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>httpOnly</code></td>
-                    <td>true</td>
-                    <td>true</td>
-                  </tr>
-                  <tr>
-                    <td><code>secure</code></td>
-                    <td>false</td>
-                    <td>true</td>
-                  </tr>
-                  <tr>
-                    <td><code>sameSite</code></td>
-                    <td><code>lax</code></td>
-                    <td><code>strict</code></td>
-                  </tr>
-                  <tr>
-                    <td><code>accessToken</code> path</td>
-                    <td><code>/</code></td>
-                    <td><code>/</code></td>
-                  </tr>
-                  <tr>
-                    <td><code>refreshToken</code> path</td>
-                    <td><code>/api/v1/auth/refresh</code></td>
-                    <td><code>/api/v1/auth/refresh</code></td>
-                  </tr>
-                  <tr>
-                    <td>Access cookie max-age</td>
-                    <td>900 s</td>
-                    <td>900 s</td>
-                  </tr>
-                  <tr>
-                    <td>Refresh cookie max-age</td>
-                    <td>604800 s</td>
-                    <td>604800 s</td>
-                  </tr>
-                  <tr>
-                    <td>Cookie domain</td>
-                    <td>host-only</td>
-                    <td>host-only</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="check-step">
+                <strong>6. Generate Prisma Client</strong>
+                <div class="code">
+                  <button class="copy-btn" type="button">Copy</button>
+                  <pre><code>npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                </div>
+              </div>
+
+              <p class="warn-line">
+                Skipping steps 4 and 5 causes “Database microservice_scapfold_auth does not exist”
+                or “The table public.User does not exist”.
+              </p>
             </div>
 
             <div class="callout">
-              <strong>Production notes:</strong> cookies are host-only —
-              <code>COOKIE_DOMAIN</code> is listed in the example env file but is not applied to
-              cookie options. The generated CORS config uses <code>credentials: false</code>, so
-              cross-origin browser cookie usage needs a deliberate change. User storage is an
-              in-memory <code>Map</code>; replace it with a persistent store before deploying.
-              Always provide a real secret from your secret manager.
+              <strong>Where secrets live:</strong> the root <code>.env</code> keeps the random
+              <code>JWT_SECRET</code>. The generated service <code>.env</code> only holds database
+              settings.
             </div>
           </section>
 
           <section class="section" id="architecture">
-            <span class="eyebrow">How it works</span>
+            <span class="eyebrow">Design</span>
             <h2>Architecture</h2>
             <p class="section-intro">
-              The gateway is the only public entry point. It holds no business logic and no
-              database; it loads the service registry, resolves each service URL and proxies
-              matching paths.
+              One public gateway owns port 4000. Services stay internal and are assigned ports from
+              4004. The gateway proxies <code>/api/v1/&lt;service&gt;</code> to the right service.
             </p>
 
             <div class="diagram">
               <div class="flow">
+                <div class="node">
+                  <strong>Client</strong>
+                  <span>browser / PowerShell</span>
+                </div>
+                <div class="arrow">→</div>
                 <div class="node primary">
-                  <strong>Browser / client</strong>
+                  <strong>API Gateway</strong>
                   <span>http://localhost:4000</span>
                 </div>
                 <div class="arrow">→</div>
                 <div class="node blue">
-                  <strong>API gateway</strong>
-                  <span>port 4000 · /health · /ready</span>
-                  <span>rate limit · request id · proxy</span>
+                  <strong>auth-service</strong>
+                  <span>http://localhost:4004</span>
                 </div>
                 <div class="arrow">→</div>
-                <div class="flow-col">
-                  <div class="node">
-                    <strong>auth-service</strong>
-                    <span>route /api/v1/auth · port 4004</span>
-                  </div>
-                  <div class="node">
-                    <strong>other services</strong>
-                    <span>/api/v1/&lt;slug&gt; · ports 4005+</span>
-                  </div>
+                <div class="node">
+                  <strong>Database</strong>
+                  <span>MongoDB or PostgreSQL</span>
                 </div>
               </div>
             </div>
 
-            <h3>Request flow</h3>
-            <div class="steps">
-              <div class="step">
-                <span class="step-num">1</span>
-                <div>
-                  <h3>Match the path prefix</h3>
-                  <p>
-                    A request such as <code>/api/v1/auth/register</code> matches the
-                    <code>auth-service</code> route prefix. The path is
-                    <strong>not rewritten</strong>: the service receives exactly the same path.
-                  </p>
-                </div>
-              </div>
-              <div class="step">
-                <span class="step-num">2</span>
-                <div>
-                  <h3>Resolve the target URL</h3>
-                  <p>
-                    The gateway looks up the service <code>envKey</code>, for example
-                    <code>AUTH_SERVICE_URL</code>. If set, it must be an absolute URL; otherwise the
-                    gateway falls back to <code>http://127.0.0.1:&lt;port&gt;</code>. Compose uses
-                    the internal URL, for example <code>http://auth-service:4004</code>.
-                  </p>
-                </div>
-              </div>
-              <div class="step">
-                <span class="step-num">3</span>
-                <div>
-                  <h3>Proxy with context headers</h3>
-                  <p>
-                    Each proxied request carries <code>x-request-id</code>,
-                    <code>x-correlation-id</code> and <code>x-forwarded-by: api-gateway</code>.
-                    Timeouts return 504 <code>GATEWAY_TIMEOUT</code>; other upstream failures return
-                    502 <code>BAD_GATEWAY</code>, both as JSON with the request id.
-                  </p>
-                </div>
-              </div>
-              <div class="step">
-                <span class="step-num">4</span>
-                <div>
-                  <h3>Observe and stop</h3>
-                  <p>
-                    <code>/health</code> is always 200. <code>/ready</code> calls every routed
-                    service's <code>/ready</code> with a 2-second timeout and returns 503 if a
-                    dependency is down. The dev runner writes <code>.dev-pids.json</code> so
-                    <code>stop</code> can cleanly terminate the process tree.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <h3>Service registry</h3>
-            <p style="color: var(--muted)">
-              <code>service-registry.json</code> is the single source of truth. Generation updates
-              it together with root scripts, <code>.env.example</code>, both Compose files and the
-              Docker manifest blocks. Unique names, ports, package names, routes and env keys are
-              enforced.
-            </p>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Field</th>
-                    <th>Example</th>
-                    <th>Meaning</th>
+                    <th>Layer</th>
+                    <th>Port</th>
+                    <th>Responsibility</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><code>name</code></td>
-                    <td><code>auth-service</code></td>
-                    <td>Workspace package and process name</td>
+                    <td>API Gateway</td>
+                    <td><code>4000</code></td>
+                    <td>Public routes, proxying, rate limits, security middleware</td>
                   </tr>
                   <tr>
-                    <td><code>routePrefix</code></td>
-                    <td><code>/api/v1/auth</code></td>
-                    <td>Gateway path matched for this service</td>
-                  </tr>
-                  <tr>
-                    <td><code>envKey</code></td>
-                    <td><code>AUTH_SERVICE_URL</code></td>
-                    <td>Environment variable holding the target URL</td>
-                  </tr>
-                  <tr>
-                    <td><code>port</code></td>
+                    <td>auth-service</td>
                     <td><code>4004</code></td>
-                    <td>Local and container port</td>
+                    <td>Register, login, refresh, logout, JWT cookies</td>
                   </tr>
                   <tr>
-                    <td><code>internalUrl</code></td>
-                    <td><code>http://auth-service:4004</code></td>
-                    <td>Docker Compose target</td>
+                    <td>Shared packages</td>
+                    <td><em>n/a</em></td>
+                    <td>config, errors, logger, database, security, telemetry, and more</td>
                   </tr>
                   <tr>
-                    <td><code>hasDatabase</code></td>
-                    <td><code>true</code></td>
-                    <td>Whether database config is generated</td>
+                    <td>Dev runner</td>
+                    <td><em>n/a</em></td>
+                    <td>builds packages, starts every process, prints URL table</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-
-            <h3>Shared packages</h3>
-            <p style="color: var(--muted)">
-              Generated projects consume these from source: <code>config</code> (env + registry),
-              <code>errors</code>, <code>logger</code> (Pino), <code>shared-types</code>,
-              <code>database</code> (MongoDB/PostgreSQL/MySQL adapters),
-              <code>http-client</code> (retries + circuit breaker),
-              <code>messaging</code> (RabbitMQ), <code>security</code> (rate limit + body limit) and
-              <code>telemetry</code> (opt-in OpenTelemetry).
-            </p>
           </section>
 
           <section class="section" id="folders">
             <span class="eyebrow">Layout</span>
             <h2>Folder Structure</h2>
-            <p class="section-intro">
-              This is the tree produced by <code>npx microservice-create create my-app</code>.
-              <code>apps/services/</code> appears after the first service is generated.
-            </p>
 
             <div class="code tree">
-              <span class="label">my-app/</span>
-              <pre><code>my-app/
-├─ .env                            <span class="comment"># generated, random JWT_SECRET</span>
-├─ .env.example                    <span class="comment"># committed template with dev placeholder</span>
-├─ .dockerignore
-├─ .gitignore
-├─ .npmrc
-├─ .nvmrc
-├─ .prettierignore
-├─ .prettierrc.json
-├─ README.md
-├─ docker-compose.yml
-├─ docker-compose.dev.yml
-├─ eslint.config.js
-├─ package.json                    <span class="comment"># npm workspaces + root scripts</span>
-├─ service-registry.json
-├─ tsconfig.json
+              <button class="copy-btn" type="button">Copy</button>
+              <span class="label">Created project</span>
+              <pre><code>my-app-2/
 ├─ apps/
 │  ├─ api-gateway/
-│  │  ├─ src/
-│  │  │  ├─ app.ts
-│  │  │  ├─ server.ts
-│  │  │  ├─ config/env.ts
-│  │  │  ├─ middleware/
-│  │  │  ├─ proxy/create-service-proxy.ts
-│  │  │  ├─ routes/index.ts
-│  │  │  └─ types/express.d.ts
-│  │  ├─ tests/
-│  │  ├─ Dockerfile
-│  │  ├─ .env.example
-│  │  ├─ package.json
-│  │  └─ tsconfig.json
-│  └─ services/                    <span class="comment"># created by `generate`</span>
+│  └─ services/
 │     └─ auth-service/
-│        ├─ src/
-│        │  ├─ app.ts
-│        │  ├─ server.ts
-│        │  ├─ config/
-│        │  ├─ controllers/auth.controller.ts
-│        │  ├─ lib/jwt.ts
-│        │  ├─ middleware/auth.middleware.ts
-│        │  ├─ modules/example/
-│        │  ├─ routes/
-│        │  │  ├─ index.ts
-│        │  │  └─ auth.routes.ts
-│        │  └─ types/
-│        ├─ tests/
-│        ├─ Dockerfile
-│        ├─ .env.example
-│        └─ package.json
+│        ├─ prisma/schema.prisma
+│        └─ src/
 ├─ packages/
-│  ├─ cli/                         <span class="comment"># local copy of the CLI + templates</span>
 │  ├─ config/
 │  ├─ database/
 │  ├─ errors/
-│  ├─ http-client/
 │  ├─ logger/
-│  ├─ messaging/
 │  ├─ security/
 │  ├─ shared-types/
 │  └─ telemetry/
-└─ scripts/
-   ├─ check-health.mjs
-   ├─ dev-all.mjs
-   ├─ generate-service.ts
-   ├─ stop-all.mjs
-   └─ uninstall-all.mjs</code></pre>
+├─ scripts/
+│  ├─ dev-all.mjs
+│  ├─ show-service-urls.mjs
+│  ├─ stop-all.mjs
+│  └─ check-health.mjs
+├─ service-registry.json
+├─ .env.example
+└─ .env</code></pre>
             </div>
+          </section>
 
-            <div class="callout">
-              <strong>Why a CLI copy inside the project?</strong> The scaffold includes
-              <code>packages/cli</code> so a created project is self-contained: its templates are
-              local, and <code>npm run msc -- ...</code> works without a global install.
+          <section class="section" id="urls">
+            <span class="eyebrow">Every dev start</span>
+            <h2>Services URL Table</h2>
+            <p class="section-intro">
+              <code>npm run dev:all</code> and <code>npm run dev:auth</code> print a colorful table
+              every time dev starts. Copy a URL and test it immediately.
+            </p>
+
+            <div class="url-panel">
+              <div class="url-head"><span class="badge badge-ok">OK</span> Services Running</div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Service</th>
+                      <th>URL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Gateway</td>
+                      <td><code>http://localhost:4000</code></td>
+                    </tr>
+                    <tr>
+                      <td>Auth Service</td>
+                      <td><code>http://localhost:4004</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="url-head">
+                <span class="badge badge-test">TEST</span> Test URLs - Copy and test
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Endpoint</th>
+                      <th>Method</th>
+                      <th>URL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Register</td>
+                      <td><code>POST</code></td>
+                      <td><code>http://localhost:4000/api/v1/auth/register</code></td>
+                    </tr>
+                    <tr>
+                      <td>Login</td>
+                      <td><code>POST</code></td>
+                      <td><code>http://localhost:4000/api/v1/auth/login</code></td>
+                    </tr>
+                    <tr>
+                      <td>Health</td>
+                      <td><code>GET</code></td>
+                      <td><code>http://localhost:4000/health</code></td>
+                    </tr>
+                    <tr>
+                      <td>Auth Health</td>
+                      <td><code>GET</code></td>
+                      <td><code>http://localhost:4004/health</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="code">
+                <button class="copy-btn" type="button">Copy</button>
+                <span class="label">Test with PowerShell</span>
+                <pre><code>Invoke-RestMethod -Uri http://localhost:4000/api/v1/auth/register -Method POST -ContentType "application/json" -Body '{"email":"test@test.com","password":"Test1234","name":"Test"}'</code></pre>
+              </div>
+
+              <p class="warn-line">
+                With <code>npm run dev:auth</code> only, the table warns: Gateway is NOT running.
+                Test on <code>http://localhost:4004</code>, not <code>4000</code>.
+              </p>
             </div>
           </section>
 
           <section class="section" id="faq">
-            <span class="eyebrow">FAQ</span>
-            <h2>Frequently Asked Questions</h2>
-            <p class="section-intro">
-              Short answers to the questions and fixes that come up most often.
-            </p>
+            <span class="eyebrow">Troubleshooting</span>
+            <h2>FAQ</h2>
 
             <div class="faq">
-              <details open>
-                <summary>JWT_SECRET kahan se aata hai? Kya main .env manually banau?</summary>
+              <details>
+                <summary>
+                  Postgres shows 5432, but the container maps 5433. Which port do I use?
+                </summary>
                 <div class="answer">
                   <p>
-                    Nahi. <code>create</code> khud root <code>.env</code> banata hai aur
-                    <code>.env.example</code> se values copy karke <code>JWT_SECRET</code> ko
-                    <code>randomBytes(48).toString("hex")</code> se replace karta hai — yani 96 hex
-                    characters.
-                  </p>
-                  <p>
-                    Agar <code>.env</code> pehle se maujood hai to use kabhi overwrite nahi kiya
-                    jata; usme apna secret safe rehta hai. <code>.env.example</code> me sirf dev
-                    placeholder rehta hai
-                    (<code>dev-only-jwt-secret-change-me-before-production</code>), to naya user
-                    confuse na ho. Secret regenerate karne ke liye:
+                    Use the host port from <code>docker ps</code> in <code>DATABASE_URL</code>. For
+                    <code>0.0.0.0:5433-&gt;5432</code>, use <code>5433</code>.
                   </p>
                   <div class="code">
-                    <pre><code>node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"</code></pre>
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>docker ps</code></pre>
                   </div>
                 </div>
               </details>
 
               <details>
-                <summary>
-                  <code>npm run dev:all</code> kya karta hai? Port busy hone par kya hoga?
-                </summary>
+                <summary>The password is wrong. Where do I check it?</summary>
                 <div class="answer">
                   <p>
-                    Ye registry padhta hai, gateway ko pehle aur baaki services ko port ke hisaab se
-                    sort karta hai, har port ko bind karke check karta hai, phir
-                    <code>npm run build:packages</code> chalata hai aur sab services ko
-                    <code>concurrently</code> se start karta hai. State
-                    <code>.dev-pids.json</code> me likhi jati hai.
+                    Read it from the container and put the same value in <code>DATABASE_URL</code>.
                   </p>
-                  <ul>
-                    <li>
-                      Koi port busy hai to start se pehle clear error aur conflict list milta hai.
-                    </li>
-                    <li>
-                      Ctrl+C par graceful stop; Windows par <code>taskkill /T /F</code> se process
-                      tree kill hota hai.
-                    </li>
-                    <li>
-                      <code>npm run stop:all</code> ya <code>npx microservice-create stop</code> se
-                      bhi band kiya ja sakta hai.
-                    </li>
-                  </ul>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>docker inspect my-postgres | Select-String POSTGRES_PASSWORD</code></pre>
+                  </div>
                 </div>
               </details>
 
               <details>
-                <summary>
-                  Kya <code>create .</code> safe hai? Existing files overwrite honge?
-                </summary>
+                <summary>I get “Database microservice_scapfold_auth does not exist”.</summary>
                 <div class="answer">
-                  <p>
-                    Haan. <code>.</code> ka matlab current directory me project banana hai; is case
-                    me non-empty directory error nahi deti. Lekin jo files CLI likhti hai woh
-                    overwritten ho sakti hain — <strong>exception <code>.env</code></strong
-                    >, jo pehle se ho to bilkul nahi chhui jati. Agar koi step fail ho jaye to
-                    rollback bhi existing <code>.env</code> ko restore karta hai.
-                  </p>
+                  <p>Create it first, then push the schema.</p>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"</code></pre>
+                  </div>
                 </div>
               </details>
 
               <details>
-                <summary>Auth route double <code>/auth/auth</code> kyun nahi ban raha?</summary>
+                <summary>I get “The table public.User does not exist”.</summary>
                 <div class="answer">
-                  <p>
-                    Pehle router ko <code>{{routePrefix}}/auth</code> par mount kiya jata tha, jis
-                    se auth service ke liye <code>/api/v1/auth/auth/register</code> banta tha. Ab
-                    template router ko seedha <code>{{routePrefix}}</code> par mount karta hai,
-                    isliye final endpoint <code>/api/v1/auth/register</code> hai. Ye generators aur
-                    dono template copies (package + scaffold) me fix ho chuka hai.
-                  </p>
+                  <p>The database exists but the schema has not been applied.</p>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                  </div>
                 </div>
               </details>
 
               <details>
-                <summary>Refresh cookie browser ko milta hi nahi — kya path theek hai?</summary>
+                <summary>Prisma says “@prisma/client did not initialize yet”.</summary>
                 <div class="answer">
                   <p>
-                    Haan. Refresh cookie ka <code>path</code> ab
-                    <code>{{routePrefix}}/refresh</code> hai, yani generated auth service ke liye
-                    <code>/api/v1/auth/refresh</code>. Logout bhi cookie ko usi path se clear karta
-                    hai. Isse browser cookie sirf refresh endpoint ko bhejta hai aur refresh /
-                    logout dono consistent hain.
+                    Generate the client. Generation runs automatically when the auth service is
+                    created, but you can rerun it.
                   </p>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                  </div>
                 </div>
               </details>
 
               <details>
-                <summary><code>--dry-run</code> se kuch likha jata hai?</summary>
+                <summary>In PowerShell, should I use curl or curl.exe?</summary>
                 <div class="answer">
                   <p>
-                    Nahi. <code>create --dry-run</code> aur <code>generate --dry-run</code> sirf
-                    plan, file list aur modifications dikhate hain. Koi directory, file,
-                    <code>.env</code> ya random secret nahi banta;
-                    <code>"No files were changed."</code> last line me hoti hai.
+                    Windows PowerShell aliases <code>curl</code> to <code>Invoke-WebRequest</code>,
+                    so curl flags behave differently. Use <code>curl.exe</code> for real curl
+                    syntax, or use <code>Invoke-RestMethod</code>.
                   </p>
-                </div>
-              </details>
-
-              <details>
-                <summary><code>npm install</code> ya <code>npm run install:all</code>?</summary>
-                <div class="answer">
-                  <p>
-                    Dono same kaam karte hain. Root <code>package.json</code> me workspaces
-                    configured hain, isliye <code>npm install</code> sab packages install karta hai.
-                    <code>install:all</code> bas ek explicit alias hai (<code
-                      >npm install --include=dev --no-audit --no-fund</code
-                    >).
-                  </p>
-                </div>
-              </details>
-
-              <details>
-                <summary>Generated service me database nahi chahiye, kaise banau?</summary>
-                <div class="answer">
-                  <p>
-                    <code>npx microservice-create generate audit --no-database</code> se stateless
-                    service banta hai. Isme <code>src/config/database.ts</code> aur Mongoose model
-                    nahi likhe jate. Baad me database enable karne ke liye
-                    <code>npx microservice-create generate database audit</code> chalao.
-                  </p>
+                  <div class="code">
+                    <button class="copy-btn" type="button">Copy</button>
+                    <pre><code>Invoke-RestMethod -Uri http://localhost:4000/api/v1/auth/register -Method POST -ContentType "application/json" -Body '{"email":"test@test.com","password":"Test1234","name":"Test"}'</code></pre>
+                  </div>
                 </div>
               </details>
             </div>
           </section>
 
           <footer class="footer">
-            <span>microservice-create · v0.1.0 · MIT</span>
+            <span>microservice-create · MIT License</span>
             <span>Node.js 22.15+ · npm 10+</span>
           </footer>
         </div>
       </main>
     </div>
+
+    <script>
+      document.querySelectorAll(".code").forEach((block) => {
+        const button = block.querySelector(".copy-btn");
+        const code = block.querySelector("code");
+
+        if (!button || !code) {
+          return;
+        }
+
+        button.addEventListener("click", async () => {
+          const text = code.textContent ?? "";
+
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const area = document.createElement("textarea");
+              area.value = text;
+              area.style.position = "fixed";
+              area.style.opacity = "0";
+              document.body.appendChild(area);
+              area.select();
+              document.execCommand("copy");
+              area.remove();
+            }
+
+            button.textContent = "Copied";
+            window.setTimeout(() => {
+              button.textContent = "Copy";
+            }, 1400);
+          } catch {
+            button.textContent = "Select text";
+            window.setTimeout(() => {
+              button.textContent = "Copy";
+            }, 1400);
+          }
+        });
+      });
+    </script>
   </body>
 </html>

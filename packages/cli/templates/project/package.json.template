@@ -15,9 +15,9 @@
   },
   "scripts": {
     "dev": "npm run dev:all",
-    "dev:all": "node scripts/dev-all.mjs",
+    "dev:all": "node scripts/show-service-urls.mjs all && node scripts/dev-all.mjs",
     "stop:all": "node scripts/stop-all.mjs",
-    "dev:gateway": "npm run dev --workspace @microservice-scapfold/api-gateway",
+    "dev:gateway": "node scripts/show-service-urls.mjs gateway && npm run dev --workspace @microservice-scapfold/api-gateway",
     "build": "npm run build:all",
     "build:all": "npm run build:packages && npm run build --workspaces --if-present",
     "build:packages": "npm run build --workspace @microservice-scapfold/shared-types && npm run build --workspace @microservice-scapfold/config && npm run build --workspace @microservice-scapfold/errors && npm run build --workspace @microservice-scapfold/logger && npm run build --workspace @microservice-scapfold/database && npm run build --workspace @microservice-scapfold/http-client && npm run build --workspace @microservice-scapfold/messaging && npm run build --workspace @microservice-scapfold/telemetry && npm run build --workspace @microservice-scapfold/security && npm run build --workspace microservice-create",

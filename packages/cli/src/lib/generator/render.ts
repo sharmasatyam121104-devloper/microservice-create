@@ -1,20 +1,32 @@
+import type { AuthDatabase } from "./auth-database.js";
 import { toLowerCamelCase, toPascalCase, type ServiceNameDetails } from "./names.js";
 
-export function renderTemplate(
-  template: string,
-  context: Record<string, string | number | boolean>,
-): string {
-  let rendered = template;
-  const databaseEnabled = context.hasDatabase === true;
+export type TemplateContext = Record<string, string | number | boolean>;
 
-  rendered = rendered.replace(
-    /\{\{#ifDatabase\}\}([\s\S]*?)\{\{\/ifDatabase\}\}/g,
-    (_match, body: string) => (databaseEnabled ? body : ""),
-  );
-  rendered = rendered.replace(
-    /\{\{#unlessDatabase\}\}([\s\S]*?)\{\{\/unlessDatabase\}\}/g,
-    (_match, body: string) => (databaseEnabled ? "" : body),
-  );
+export function renderTemplate(template: string, context: TemplateContext): string {
+  let rendered = template;
+  const authDatabase =
+    context.authDatabase === "mongodb" || context.authDatabase === "prisma"
+      ? context.authDatabase
+      : undefined;
+  const conditionals: Record<string, boolean> = {
+    ifDatabase: context.hasDatabase === true,
+    unlessDatabase: context.hasDatabase !== true,
+    ifMongoAuth: authDatabase === "mongodb",
+    unlessMongoAuth: authDatabase !== "mongodb",
+    ifPrismaAuth: authDatabase === "prisma",
+    unlessPrismaAuth: authDatabase !== "prisma",
+    unlessAuthDatabase: authDatabase === undefined,
+    ifMongodbDependency: context.hasDatabase === true && authDatabase !== "prisma",
+    ifPrismaDependency: authDatabase === "prisma",
+  };
+
+  for (const [name, enabled] of Object.entries(conditionals)) {
+    rendered = rendered.replace(
+      new RegExp(`\\{\\{#${name}\\}\\}([\\s\\S]*?)\\{\\{/${name}\\}\\}`, "g"),
+      (_match, body: string) => (enabled ? body : ""),
+    );
+  }
 
   for (const [key, value] of Object.entries(context)) {
     rendered = rendered.replaceAll(`{{${key}}}`, String(value));
@@ -28,7 +40,8 @@ export function buildTemplateContext(
   port: number,
   hasDatabase: boolean,
   exposeInDev: boolean,
-): Record<string, string | number | boolean> {
+  authDatabase?: AuthDatabase,
+): TemplateContext {
   return {
     serviceName: details.name,
     slug: details.slug,
@@ -41,6 +54,7 @@ export function buildTemplateContext(
     port,
     hasDatabase,
     exposeInDev,
+    authDatabase: authDatabase ?? "",
     pascalName: toPascalCase(details.baseName),
     camelName: toLowerCamelCase(details.baseName),
   };

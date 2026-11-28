@@ -58,9 +58,10 @@ async function promptYesNo(
 
 export async function runWizard(
   ask: AskQuestion,
-  defaults: { readonly defaultName: string },
+  defaults: { readonly defaultName?: string },
 ): Promise<WizardAnswers> {
-  const projectName = await promptProjectName(ask, defaults.defaultName);
+  const projectName =
+    defaults.defaultName === undefined ? "" : await promptProjectName(ask, defaults.defaultName);
   const install = await promptYesNo(ask, "Install dependencies now", true);
   const git = await promptYesNo(ask, "Initialize a git repository", false);
 

@@ -12,10 +12,55 @@ This repository is the development home of that package. It contains the CLI sou
 npx microservice-create create my-app
 cd my-app
 npm install
-npm run dev
+npm run dev:all
 ```
 
-`create` writes a root `.env` with a random `JWT_SECRET`; `.env.example` keeps a development-only placeholder. Generate the auth service from inside the new project with `npx microservice-create generate auth --no-verify` (or use the project's `npm run msc -- generate auth`). The auth template adds bcrypt password hashing, JWT access/refresh tokens, httpOnly cookies, and the routes `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, and `/api/v1/auth/logout` through the gateway.
+Already inside the folder you want to use? Run `npx microservice-create create .`. The dot means "scaffold here": the current folder name becomes the project name, invalid names are normalized to lowercase-with-hyphens, and the prompt shows `Project name [my-app-2]:`. Pressing Enter accepts it. Success output starts with `npm run dev:all` — there is no useless `cd .`.
+
+`create` writes a root `.env` with a random `JWT_SECRET`; `.env.example` keeps a development-only placeholder.
+
+## Auth Guide
+
+Generate auth from inside the project:
+
+```powershell
+npx microservice-create generate service auth --auth-db mongodb
+npx microservice-create generate service auth --auth-db prisma
+```
+
+MongoDB uses `MONGO_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Both include bcrypt password hashing, JWT access/refresh tokens, httpOnly cookies, and routes `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout` through the gateway. The generated service `.env` holds only DB settings; the root `.env` keeps the random `JWT_SECRET`.
+
+### Prisma checklist (short)
+
+Generation runs `prisma generate` automatically and tries `prisma db push`. The CLI prints a colorful checklist and a yellow `CREATE DATABASE` hint if the database is missing.
+
+```powershell
+docker ps
+docker inspect my-postgres | Select-String POSTGRES_PASSWORD
+docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"
+npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma
+npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma
+```
+
+If Docker maps `0.0.0.0:5433->5432`, use `5433` in `DATABASE_URL`, not `5432`. Use the same password the container reports.
+
+### URL table on every dev start
+
+`npm run dev:all` and `npm run dev:auth` print this table every time dev starts:
+
+```text
+[OK] Services Running
+  Gateway:      http://localhost:4000
+  Auth Service: http://localhost:4004
+
+[TEST] Test URLs - Copy and test
+  Register:  POST http://localhost:4000/api/v1/auth/register
+  Login:     POST http://localhost:4000/api/v1/auth/login
+  Health:    GET  http://localhost:4000/health
+  Auth Health: GET http://localhost:4004/health
+```
+
+With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on http://localhost:4004, not 4000".
 
 ## What is included
 

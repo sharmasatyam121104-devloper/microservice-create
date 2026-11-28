@@ -10,16 +10,34 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createColorizer } from "../console/colors.js";
 import type { ArtifactPlan } from "./artifacts.js";
 import type { GenerationPlan } from "./plan.js";
 
 export type RunCommand = (args: string[], description: string) => void;
 export type LogFunction = (text: string) => void;
 
+export interface CommandResult {
+  readonly output: string;
+  readonly exitCode: number;
+}
+
+export interface TryRunOptions {
+  readonly cwd?: string;
+}
+
+export type TryRunCommand = (
+  args: string[],
+  description: string,
+  options?: TryRunOptions,
+) => CommandResult;
+
 export interface ApplyOptions {
   readonly skipNpm: boolean;
   readonly runCommand: RunCommand;
+  readonly tryRunCommand: TryRunCommand;
   readonly log: LogFunction;
+  readonly colors: boolean;
 }
 
 export interface ArtifactApplyOptions {
@@ -37,7 +55,8 @@ export function createNpmRunner(root: string, log: LogFunction): RunCommand {
   return (args, description) => {
     log("");
     log(`${description}...`);
-    const result = spawnSync("npm", args, {
+    const usesNpx = args[0] === "npx";
+    const result = spawnSync(usesNpx ? "npx" : "npm", usesNpx ? args.slice(1) : args, {
       cwd: root,
       stdio: "inherit",
       shell: process.platform === "win32",
@@ -50,6 +69,29 @@ export function createNpmRunner(root: string, log: LogFunction): RunCommand {
     if (result.status !== 0) {
       throw new Error(`${description} failed with exit code ${String(result.status)}.`);
     }
+  };
+}
+
+export function createTryNpmRunner(root: string): TryRunCommand {
+  return (args, _description, options) => {
+    const usesNpx = args[0] === "npx";
+    const result = spawnSync(usesNpx ? "npx" : "npm", usesNpx ? args.slice(1) : args, {
+      cwd: options?.cwd ?? root,
+      encoding: "utf8",
+      stdio: "pipe",
+      shell: process.platform === "win32",
+    });
+
+    if (result.error) {
+      return { output: result.error.message, exitCode: 1 };
+    }
+
+    const output = [result.stdout, result.stderr]
+      .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+      .join("\n")
+      .trim();
+
+    return { output, exitCode: result.status ?? 1 };
   };
 }
 
@@ -92,6 +134,7 @@ function rollback(
 
 export function applyGeneration(plan: GenerationPlan, options: ApplyOptions): void {
   const packageLockPath = path.join(plan.paths.root, "package-lock.json");
+  const colors = createColorizer(options.colors);
   const originals = new Map<string, string | null>();
 
   for (const filePath of [...plan.modifications.keys(), packageLockPath]) {
@@ -116,6 +159,41 @@ export function applyGeneration(plan: GenerationPlan, options: ApplyOptions): vo
       ["install", "--no-audit", "--no-fund"],
       "Installing dependencies for the new workspace",
     );
+
+    if (plan.authDatabase === "prisma") {
+      const schema = `${plan.details.directory}/prisma/schema.prisma`;
+      runCommand(
+        ["npx", "prisma", "generate", `--schema=${schema}`],
+        "Generating the Prisma Client for the new auth service",
+      );
+
+      const push = options.tryRunCommand(
+        ["npx", "prisma", "db", "push", "--schema=prisma/schema.prisma"],
+        "Applying the Prisma schema to Postgres",
+        { cwd: path.join(plan.paths.root, plan.details.directory) },
+      );
+
+      if (push.exitCode !== 0) {
+        const output = push.output || "Prisma db push failed without output.";
+
+        if (/does not exist|P1003|database .*not found/i.test(output)) {
+          const createCommand = `docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE ${plan.details.databaseName};"`;
+          options.log(colors.yellow(`⚠ Database ${plan.details.databaseName} does not exist.`));
+          options.log(colors.yellow(`  ${createCommand}`));
+        } else {
+          options.log(
+            colors.yellow("⚠ Prisma db push could not run; check the database connection."),
+          );
+
+          for (const line of output.split("\n")) {
+            options.log(colors.yellow(`  ${line}`));
+          }
+        }
+      } else {
+        options.log(colors.green("✓ Prisma schema applied successfully."));
+      }
+    }
+
     runCommand(["run", "build:packages"], "Building shared packages");
     runCommand(
       ["run", "typecheck", "--workspace", plan.details.packageName],

@@ -1,16 +1,23 @@
 import path from "node:path";
+import { createColorizer, shouldUseColor } from "../console/colors.js";
 import { planArtifact, type ArtifactInput, type ArtifactPlan } from "./artifacts.js";
 import {
   applyArtifactPlan,
   applyGeneration,
   createNpmRunner,
+  createTryNpmRunner,
+  type CommandResult,
   type LogFunction,
   type RunCommand,
+  type TryRunCommand,
 } from "./execute.js";
+import { formatPrismaChecklist } from "./prisma-checklist.js";
 import { planGeneration, type GenerateServiceInput, type GenerationPlan } from "./plan.js";
 
 export type { ArtifactInput, ArtifactPlan, ArtifactType } from "./artifacts.js";
 export { artifactTypes, isArtifactType, normalizeArtifactName, planArtifact } from "./artifacts.js";
+export type { AuthDatabase, AuthDatabaseVariant } from "./auth-database.js";
+export { authDatabases, parseAuthDatabase, promptAuthDatabase } from "./auth-database.js";
 export type { GenerateServiceInput, GenerationPlan } from "./plan.js";
 export { normalizeServiceName, serviceShortName } from "./names.js";
 export type { ServiceNameDetails } from "./names.js";
@@ -21,7 +28,9 @@ export { resolveTemplateRoot, resolveTemplatesRoot, serviceTemplateFiles } from 
 export interface GenerateServiceDependencies {
   readonly cwd?: string;
   readonly runCommand?: RunCommand;
+  readonly tryRunCommand?: TryRunCommand;
   readonly log?: LogFunction;
+  readonly colors?: boolean;
 }
 
 export interface GenerateServiceResult {
@@ -37,6 +46,11 @@ export function formatPlanLines(plan: GenerationPlan): string[] {
     `  port:      ${String(plan.port)}`,
     `  route:     ${plan.details.routePrefix}`,
     `  database:  ${plan.hasDatabase ? plan.details.databaseName : "none"}`,
+    ...(plan.authDatabase
+      ? [
+          `  auth db:   ${plan.authDatabase === "mongodb" ? "MongoDB (Mongoose)" : "PostgreSQL (Prisma)"}`,
+        ]
+      : []),
     `  dev port:  ${plan.exposeInDev ? "published" : "internal only"}`,
   ];
 }
@@ -69,6 +83,9 @@ export function generateService(
 ): GenerateServiceResult {
   const cwd = dependencies.cwd ?? process.cwd();
   const log = dependencies.log ?? console.log;
+  const colors = createColorizer(
+    dependencies.colors ?? shouldUseColor(process.env, process.stdout.isTTY === true),
+  );
   const plan = planGeneration(input, cwd);
 
   log("");
@@ -85,15 +102,28 @@ export function generateService(
   }
 
   const runCommand = dependencies.runCommand ?? createNpmRunner(plan.paths.root, log);
+  const tryRunCommand: TryRunCommand =
+    dependencies.tryRunCommand ??
+    (dependencies.runCommand
+      ? () => ({ output: "", exitCode: 0 }) satisfies CommandResult
+      : createTryNpmRunner(plan.paths.root));
 
   applyGeneration(plan, {
     skipNpm: input.skipNpm === true,
     runCommand,
+    tryRunCommand,
     log,
+    colors: colors.enabled,
   });
 
   for (const line of formatSuccessLines(plan)) {
     log(line);
+  }
+
+  if (plan.authDatabase === "prisma") {
+    for (const line of formatPrismaChecklist(plan, colors)) {
+      log(line);
+    }
   }
 
   return { plan, applied: true };

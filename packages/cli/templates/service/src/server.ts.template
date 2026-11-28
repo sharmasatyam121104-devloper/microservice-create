@@ -10,14 +10,23 @@ let isShuttingDown = false;
 
 async function startServer(): Promise<void> {
   try {
-{{#ifDatabase}}    await connectToDatabase({
+{{#ifDatabase}}{{#ifMongoAuth}}    await connectToDatabase({
+      uri: env.MONGO_URI,
+      logger,
+      connectTimeoutMs: env.MONGO_URI_CONNECT_TIMEOUT_MS,
+      maxRetries: env.MONGO_URI_MAX_RETRIES,
+    });
+
+{{/ifMongoAuth}}{{#ifPrismaAuth}}    await connectToDatabase({ logger });
+
+{{/ifPrismaAuth}}{{#unlessAuthDatabase}}    await connectToDatabase({
       uri: env.MONGODB_URI,
       logger,
       connectTimeoutMs: env.MONGODB_CONNECT_TIMEOUT_MS,
       maxRetries: env.MONGODB_MAX_RETRIES,
     });
 
-{{/ifDatabase}}    server = app.listen(env.PORT, () => {
+{{/unlessAuthDatabase}}{{/ifDatabase}}    server = app.listen(env.PORT, () => {
       logger.info({ port: env.PORT }, "{{serviceName}} started");
     });
 

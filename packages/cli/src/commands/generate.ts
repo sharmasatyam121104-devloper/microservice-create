@@ -1,12 +1,17 @@
 import { ArgumentError } from "../args.js";
-import type { Command } from "../command.js";
+import type { Command, CommandContext } from "../command.js";
 import {
   artifactTypes,
   generateArtifact,
   generateService,
   isArtifactType,
+  parseAuthDatabase,
+  promptAuthDatabase,
   type ArtifactType,
+  type AuthDatabase,
 } from "../lib/generator/index.js";
+import { shouldUseColor } from "../lib/console/colors.js";
+import { createInteractiveSession } from "../lib/project/wizard.js";
 
 interface GenerateInvocation {
   readonly removal: boolean;
@@ -60,6 +65,54 @@ function parseGenerateArguments(positionals: readonly string[]): GenerateInvocat
   return { removal, type, name };
 }
 
+function isAuthServiceName(name: string): boolean {
+  const normalized = name.trim().toLowerCase();
+  return normalized === "auth" || normalized === "auth-service";
+}
+
+async function resolveAuthDatabase(
+  name: string,
+  option: unknown,
+  hasDatabase: boolean,
+  context: CommandContext,
+): Promise<AuthDatabase | undefined> {
+  const isAuth = isAuthServiceName(name);
+
+  if (!isAuth) {
+    if (option !== undefined) {
+      throw new ArgumentError("--auth-db is only valid when generating an auth service.");
+    }
+
+    return undefined;
+  }
+
+  if (!hasDatabase) {
+    throw new ArgumentError("An auth service needs a database; remove --no-database.");
+  }
+
+  if (typeof option === "string") {
+    try {
+      return parseAuthDatabase(option);
+    } catch (error) {
+      throw new ArgumentError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  if (!context.isTTY) {
+    throw new ArgumentError(
+      "Choose an auth database with --auth-db mongodb or --auth-db prisma when running non-interactively.",
+    );
+  }
+
+  const session = createInteractiveSession();
+
+  try {
+    return await promptAuthDatabase(session.ask);
+  } finally {
+    session.close();
+  }
+}
+
 export const generateCommand: Command = {
   name: "generate",
   summary: "Generate a service, module, or file",
@@ -102,6 +155,13 @@ export const generateCommand: Command = {
       description: "Database-backed service; pass --no-database for a stateless service",
     },
     {
+      name: "auth-db",
+      type: "string",
+      description:
+        "Database for an auth service: mongodb (Mongoose) or prisma (PostgreSQL); prompts interactively when omitted",
+      valueLabel: "mongodb|prisma",
+    },
+    {
       name: "dev-expose",
       type: "boolean",
       defaultValue: true,
@@ -121,6 +181,8 @@ export const generateCommand: Command = {
   ],
   examples: [
     "microservice-create generate billing",
+    "microservice-create generate service auth",
+    "microservice-create generate service auth --auth-db prisma",
     "microservice-create generate audit --no-database",
     "microservice-create generate module invoice --service billing",
     "microservice-create generate repository invoice --service billing --dry-run",
@@ -128,7 +190,7 @@ export const generateCommand: Command = {
     "microservice-create generate remove module invoice --service billing",
     "microservice-create generate remove service audit",
   ],
-  run(invocation, context) {
+  async run(invocation, context) {
     const { removal, type, name } = parseGenerateArguments(invocation.positionals);
     const dryRun = invocation.options["dry-run"] === true;
     const skipVerify = invocation.options.verify === false;
@@ -150,19 +212,33 @@ export const generateCommand: Command = {
       throw new ArgumentError("--no-dev-expose is only valid when generating a service.");
     }
 
+    if (invocation.options["auth-db"] !== undefined && (serviceScopeOnly || removal)) {
+      throw new ArgumentError("--auth-db is only valid when generating an auth service.");
+    }
+
     if (type === "service" && !removal) {
+      const hasDatabase = invocation.options.database !== false;
+      const authDatabase = await resolveAuthDatabase(
+        name,
+        invocation.options["auth-db"],
+        hasDatabase,
+        context,
+      );
+
       generateService(
         {
           name,
           port: portOption,
-          hasDatabase: invocation.options.database !== false,
+          hasDatabase,
           exposeInDev: invocation.options["dev-expose"] !== false,
           dryRun,
           skipNpm: skipVerify,
+          ...(authDatabase ? { authDatabase } : {}),
         },
         {
           cwd: context.cwd,
           log: (text) => context.io.out(text),
+          colors: shouldUseColor(context.env, context.isTTY),
         },
       );
 

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AuthDatabaseVariant } from "./auth-database.js";
 
 export type TemplateRootName = "service" | "module" | "artifact";
 
@@ -8,6 +9,7 @@ export interface TemplateFile {
   readonly template: string;
   readonly output: string;
   readonly databaseOnly?: boolean;
+  readonly authVariants?: readonly AuthDatabaseVariant[];
   readonly moduleContext?: string;
 }
 
@@ -15,6 +17,12 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
   { root: "service", template: "package.json.template", output: "package.json" },
   { root: "service", template: "tsconfig.json.template", output: "tsconfig.json" },
   { root: "service", template: ".env.example.template", output: ".env.example" },
+  {
+    root: "service",
+    template: ".env.template",
+    output: ".env",
+    authVariants: ["mongodb", "prisma"],
+  },
   { root: "service", template: "Dockerfile.template", output: "Dockerfile" },
   { root: "service", template: "README.md.template", output: "README.md" },
   { root: "service", template: ".dockerignore.template", output: ".dockerignore" },
@@ -27,6 +35,14 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     template: "src/config/database.ts.template",
     output: "src/config/database.ts",
     databaseOnly: true,
+    authVariants: ["none"],
+  },
+  {
+    root: "service",
+    template: "src/config/database.auth.ts.template",
+    output: "src/config/database.ts",
+    databaseOnly: true,
+    authVariants: ["mongodb", "prisma"],
   },
   {
     root: "service",
@@ -53,6 +69,19 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     root: "service",
     template: "src/controllers/auth.controller.ts.template",
     output: "src/controllers/auth.controller.ts",
+    authVariants: ["none"],
+  },
+  {
+    root: "service",
+    template: "src/controllers/auth.controller.mongodb.ts.template",
+    output: "src/controllers/auth.controller.ts",
+    authVariants: ["mongodb"],
+  },
+  {
+    root: "service",
+    template: "src/controllers/auth.controller.prisma.ts.template",
+    output: "src/controllers/auth.controller.ts",
+    authVariants: ["prisma"],
   },
   {
     root: "service",
@@ -68,6 +97,31 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     root: "service",
     template: "src/lib/database.ts.template",
     output: "src/lib/database.ts",
+    authVariants: ["none"],
+  },
+  {
+    root: "service",
+    template: "src/lib/database.mongodb.ts.template",
+    output: "src/lib/database.ts",
+    authVariants: ["mongodb"],
+  },
+  {
+    root: "service",
+    template: "src/lib/database.prisma.ts.template",
+    output: "src/lib/database.ts",
+    authVariants: ["prisma"],
+  },
+  {
+    root: "service",
+    template: "src/models/user.model.ts.template",
+    output: "src/models/user.model.ts",
+    authVariants: ["mongodb"],
+  },
+  {
+    root: "service",
+    template: "prisma/schema.prisma.template",
+    output: "prisma/schema.prisma",
+    authVariants: ["prisma"],
   },
   {
     root: "service",

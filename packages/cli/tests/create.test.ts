@@ -58,7 +58,10 @@ describe("createProject", () => {
       scripts: Record<string, string>;
     };
     expect(packageJson.name).toBe("freshproj");
-    expect(packageJson.scripts["dev:all"]).toBe("node scripts/dev-all.mjs");
+    expect(packageJson.scripts["dev:all"]).toBe(
+      "node scripts/show-service-urls.mjs all && node scripts/dev-all.mjs",
+    );
+    expect(existsSync(path.join(target, "scripts/show-service-urls.mjs"))).toBe(true);
 
     const registry = JSON.parse(
       readFileSync(path.join(target, "service-registry.json"), "utf8"),
@@ -247,6 +250,41 @@ describe("create command", () => {
     expect(existsSync(path.join(cwd, "cli-made", "apps/api-gateway/src/app.ts"))).toBe(true);
   });
 
+  it("creates in the current directory when the name is .", async () => {
+    const cwd = path.join(createTemporaryDirectory(), "my-app-2");
+    mkdirSync(cwd, { recursive: true });
+    const capture = createCapturedIo();
+
+    const exitCode = await run({
+      argv: ["create", ".", "--yes", "--no-install", "--no-git"],
+      cwd,
+      io: capture.io,
+      isTTY: false,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(stdoutText(capture)).toContain('Created project "my-app-2"');
+    expect(stdoutText(capture)).not.toContain("cd .");
+    expect(existsSync(path.join(cwd, "package.json"))).toBe(true);
+  });
+
+  it("normalizes the current directory name when it has spaces", async () => {
+    const cwd = path.join(createTemporaryDirectory(), "My App 2");
+    mkdirSync(cwd, { recursive: true });
+    const capture = createCapturedIo();
+
+    const exitCode = await run({
+      argv: ["create", ".", "--yes", "--no-install", "--no-git"],
+      cwd,
+      io: capture.io,
+      isTTY: false,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(stdoutText(capture)).toContain('Created project "my-app-2"');
+    expect(existsSync(path.join(cwd, "package.json"))).toBe(true);
+  });
+
   it("prints a dry-run plan without creating the directory", async () => {
     const cwd = createTemporaryDirectory();
     const capture = createCapturedIo();
@@ -308,6 +346,22 @@ describe("create wizard", () => {
       install: true,
       git: false,
     });
+  });
+
+  it("shows the normalized current directory as the project name default", async () => {
+    const prompts: string[] = [];
+    const answers = ["", "", ""];
+
+    const result = await runWizard(
+      async (question) => {
+        prompts.push(question);
+        return answers.shift() ?? "";
+      },
+      { defaultName: "my-app-2" },
+    );
+
+    expect(prompts[0]).toBe("Project name [my-app-2]: ");
+    expect(result.projectName).toBe("my-app-2");
   });
 
   it("re-prompts on invalid names and parses yes/no answers", async () => {

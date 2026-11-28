@@ -14,8 +14,10 @@ npm run dev
 Generate the bundled auth template from inside the new project:
 
 ```bash
-npx microservice-create generate auth --no-verify
+npx microservice-create generate service auth
 ```
+
+The command asks `Auth ke liye kaun sa database chahiye?` and offers MongoDB (Mongoose) or PostgreSQL (Prisma). Use `--auth-db mongodb` or `--auth-db prisma` for non-interactive runs. MongoDB generation adds `MONGO_URI` to the service `.env` and a Mongoose `User` model; Prisma generation adds `prisma/schema.prisma`, `DATABASE_URL` in the service `.env`, and `@prisma/client`. `JWT_SECRET` remains in the root `.env` created by `create`.
 
 It mounts `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, and `/api/v1/auth/logout` (through the gateway) and uses bcrypt plus JWT access/refresh cookies. `create` writes a root `.env` with a random `JWT_SECRET`; keep that value secret and replace it with a managed secret in production.
 

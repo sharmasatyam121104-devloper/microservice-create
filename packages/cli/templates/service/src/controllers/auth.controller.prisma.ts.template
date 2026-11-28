@@ -1,0 +1,83 @@
+import bcrypt from "bcrypt";
+import { prisma } from "../lib/database.js";
+import { verifyRefreshToken } from "../lib/jwt.js";
+import type { User } from "../types/user.types.js";
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+interface UserRecord {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+function toPublicUser(record: UserRecord): User {
+  return {
+    id: record.id,
+    name: record.name,
+    email: record.email,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
+// registerUser - hashes the password and stores the user with Prisma
+export async function registerUser(input: RegisterInput): Promise<User> {
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+
+  if (existing) {
+    throw new Error("Email is already registered.");
+  }
+
+  const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
+  const hashedPassword = await bcrypt.hash(input.password, saltRounds);
+  const record = await prisma.user.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      password: hashedPassword,
+    },
+  });
+
+  return toPublicUser(record);
+}
+
+// loginUser - validates the credentials and returns the user
+export async function loginUser(email: string, password: string): Promise<User> {
+  const record = await prisma.user.findUnique({ where: { email } });
+
+  if (!record) {
+    throw new Error("Invalid credentials.");
+  }
+
+  const validPassword = await bcrypt.compare(password, record.password);
+
+  if (!validPassword) {
+    throw new Error("Invalid credentials.");
+  }
+
+  return toPublicUser(record);
+}
+
+// refreshToken - resolves the user behind a valid refresh token
+export async function refreshToken(token: string): Promise<User> {
+  const payload = verifyRefreshToken(token);
+  const record = await prisma.user.findUnique({ where: { id: payload.userId } });
+
+  if (!record) {
+    throw new Error("User not found.");
+  }
+
+  return toPublicUser(record);
+}

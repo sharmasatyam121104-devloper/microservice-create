@@ -2,7 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { generateService, planGeneration } from "../src/lib/generator/index.js";
+import {
+  generateService,
+  planGeneration,
+  promptAuthDatabase,
+  type GenerationPlan,
+} from "../src/lib/generator/index.js";
 import { run } from "../src/run.js";
 import { createCapturedIo, stderrText, stdoutText } from "./helpers.js";
 
@@ -97,6 +102,11 @@ function readJson<T>(root: string, relativePath: string): T {
 
 function toPosix(filePath: string): string {
   return filePath.replaceAll("\\", "/");
+}
+
+function generatedFile(plan: GenerationPlan, suffix: string): string {
+  const entry = [...plan.generatedFiles].find(([filePath]) => toPosix(filePath).endsWith(suffix));
+  return entry?.[1] ?? "";
 }
 
 afterEach(() => {
@@ -201,6 +211,84 @@ describe("planGeneration", () => {
       ),
     ).toBe(false);
   });
+
+  it("renders a Mongoose user model when MongoDB is chosen for auth", () => {
+    const root = createFixtureWorkspace();
+    const plan = planGeneration(
+      {
+        name: "auth",
+        hasDatabase: true,
+        exposeInDev: true,
+        dryRun: true,
+        authDatabase: "mongodb",
+      },
+      root,
+    );
+
+    expect(generatedFile(plan, "src/lib/database.ts")).toContain("mongoose.connect");
+    expect(generatedFile(plan, "src/models/user.model.ts")).toContain("new Schema<UserRecord>");
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain("UserModel");
+    expect(generatedFile(plan, ".env.example")).toContain("MONGO_URI=");
+    expect(generatedFile(plan, ".env")).toContain("MONGO_URI=");
+    expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET=");
+    expect(generatedFile(plan, "package.json")).toContain('"mongoose": "9.11.4"');
+  });
+
+  it("renders a Prisma user model when PostgreSQL is chosen for auth", () => {
+    const root = createFixtureWorkspace();
+    const plan = planGeneration(
+      {
+        name: "auth",
+        hasDatabase: true,
+        exposeInDev: true,
+        dryRun: true,
+        authDatabase: "prisma",
+      },
+      root,
+    );
+
+    expect(generatedFile(plan, "prisma/schema.prisma")).toContain('provider = "postgresql"');
+    expect(generatedFile(plan, "prisma/schema.prisma")).toContain("model User");
+    expect(generatedFile(plan, "src/lib/database.ts")).toContain("new PrismaClient()");
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain(
+      "prisma.user.create",
+    );
+    expect(generatedFile(plan, ".env.example")).toContain('DATABASE_URL="postgresql://');
+    expect(generatedFile(plan, ".env")).toContain('DATABASE_URL="postgresql://');
+    expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET=");
+    const manifest = generatedFile(plan, "package.json");
+    expect(manifest).toContain('"@prisma/client": "6.19.3"');
+    expect(manifest).toContain('"prisma": "6.19.3"');
+    expect(manifest).not.toContain('"mongoose"');
+  });
+});
+
+describe("auth database prompt", () => {
+  it("asks which database the auth service should use", async () => {
+    const prompts: string[] = [];
+    const answers = ["2"];
+    let index = 0;
+
+    const database = await promptAuthDatabase(async (question) => {
+      prompts.push(question);
+      return answers[index++] ?? "";
+    });
+
+    expect(database).toBe("prisma");
+    expect(prompts[0]).toContain("Auth ke liye kaun sa database chahiye?");
+    expect(prompts[0]).toContain("1. MongoDB (Mongoose)");
+    expect(prompts[0]).toContain("2. PostgreSQL (Prisma)");
+  });
+
+  it("defaults to MongoDB and retries invalid answers", async () => {
+    const answers = ["maybe", ""];
+    let index = 0;
+
+    const database = await promptAuthDatabase(async () => answers[index++] ?? "");
+
+    expect(database).toBe("mongodb");
+    expect(index).toBe(2);
+  });
 });
 
 describe("generateService", () => {
@@ -253,7 +341,7 @@ describe("generateService", () => {
 
     const rootPackageJson = readJson<{ scripts: Record<string, string> }>(root, "package.json");
     expect(rootPackageJson.scripts["dev:billing"]).toBe(
-      "npm run dev --workspace @microservice-scapfold/billing-service",
+      "node scripts/show-service-urls.mjs billing && npm run dev --workspace @microservice-scapfold/billing-service",
     );
     expect(rootPackageJson.scripts["build:services"]).toContain(
       "@microservice-scapfold/billing-service",
@@ -278,6 +366,136 @@ describe("generateService", () => {
     ]);
 
     expect(logs.join("\n")).toContain("Created billing-service.");
+  });
+
+  it("generates the Prisma client before typechecking a Prisma auth service", () => {
+    const root = createFixtureWorkspace();
+    const commands: string[][] = [];
+
+    const result = generateService(
+      {
+        name: "auth",
+        hasDatabase: true,
+        exposeInDev: true,
+        dryRun: false,
+        authDatabase: "prisma",
+      },
+      {
+        cwd: root,
+        runCommand: (args) => {
+          commands.push(args);
+        },
+      },
+    );
+
+    expect(result.applied).toBe(true);
+    expect(commands.map((args) => args.join(" "))).toEqual([
+      "install --no-audit --no-fund",
+      "npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma",
+      "run build:packages",
+      "run typecheck --workspace @microservice-scapfold/auth-service",
+      "run build --workspace @microservice-scapfold/auth-service",
+      "run test --workspace @microservice-scapfold/auth-service",
+    ]);
+
+    const manifest = readJson<{ scripts: Record<string, string> }>(
+      root,
+      "apps/services/auth-service/package.json",
+    );
+    expect(manifest.scripts.postinstall).toBe("prisma generate");
+  });
+
+  it("prints a colorful Prisma checklist and a yellow CREATE DATABASE hint", () => {
+    const root = createFixtureWorkspace();
+    const logs: string[] = [];
+    const tryCommands: string[][] = [];
+
+    const result = generateService(
+      {
+        name: "auth",
+        hasDatabase: true,
+        exposeInDev: true,
+        dryRun: false,
+        authDatabase: "prisma",
+      },
+      {
+        cwd: root,
+        runCommand: () => undefined,
+        tryRunCommand: (args) => {
+          tryCommands.push(args);
+          return {
+            output: 'Error: P1003: Database "microservice_scapfold_auth" does not exist.',
+            exitCode: 1,
+          };
+        },
+        colors: true,
+        log: (text) => {
+          logs.push(text);
+        },
+      },
+    );
+
+    const output = logs.join("\n");
+    const plain = ["\u001b[32m", "\u001b[33m", "\u001b[36m", "\u001b[0m"].reduce(
+      (value, code) => value.split(code).join(""),
+      output,
+    );
+
+    expect(result.applied).toBe(true);
+    expect(
+      readJson<{ scripts: Record<string, string> }>(root, "package.json").scripts["dev:auth"],
+    ).toBe(
+      "node scripts/show-service-urls.mjs auth && npm run dev --workspace @microservice-scapfold/auth-service",
+    );
+    expect(tryCommands.map((args) => args.join(" "))).toEqual([
+      "npx prisma db push --schema=prisma/schema.prisma",
+    ]);
+    expect(output).toContain("\u001b[32m✅ Auth service generated with Prisma");
+    expect(output).toContain("\u001b[33m📦 Prisma Setup - Do these steps:");
+    expect(output).toContain("\u001b[36mdocker ps");
+    expect(output).toContain(
+      '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"',
+    );
+    expect(plain).toContain(
+      "npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma",
+    );
+    expect(plain).toContain('"The table public.User does not exist"');
+    expect(existsSync(path.join(root, "apps/services/auth-service/src/server.ts"))).toBe(true);
+  });
+
+  it("rolls back and reports a failed prisma generate step", () => {
+    const root = createFixtureWorkspace();
+    const registryBefore = readFileSync(path.join(root, "service-registry.json"), "utf8");
+    const logs: string[] = [];
+
+    expect(() =>
+      generateService(
+        {
+          name: "auth",
+          hasDatabase: true,
+          exposeInDev: true,
+          dryRun: false,
+          authDatabase: "prisma",
+        },
+        {
+          cwd: root,
+          runCommand: (args, description) => {
+            logs.push(description);
+            if (args[0] === "npx") {
+              throw new Error("prisma generate exploded");
+            }
+          },
+          log: (text) => {
+            logs.push(text);
+          },
+        },
+      ),
+    ).toThrow("prisma generate exploded");
+
+    expect(logs.join("\n")).toContain("Generating the Prisma Client");
+    expect(logs.join("\n")).toContain("Generation failed. Rolling back changes.");
+    expect(readFileSync(path.join(root, "service-registry.json"), "utf8")).toBe(registryBefore);
+    expect(existsSync(path.join(root, "apps/services/auth-service"))).toBe(false);
   });
 
   it("changes nothing on a dry run", () => {
@@ -388,5 +606,33 @@ describe("generate command", () => {
 
     expect(exitCode).toBe(1);
     expect(stderrText(capture)).toContain("Missing required arguments");
+  });
+
+  it("accepts an explicit auth database choice", async () => {
+    const root = createFixtureWorkspace();
+    const capture = createCapturedIo();
+
+    const exitCode = await run({
+      argv: ["generate", "service", "auth", "--auth-db", "prisma", "--dry-run"],
+      cwd: root,
+      io: capture.io,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(stdoutText(capture)).toContain("auth db:   PostgreSQL (Prisma)");
+  });
+
+  it("requires an explicit auth database choice when not interactive", async () => {
+    const root = createFixtureWorkspace();
+    const capture = createCapturedIo();
+
+    const exitCode = await run({
+      argv: ["generate", "service", "auth", "--dry-run"],
+      cwd: root,
+      io: capture.io,
+    });
+
+    expect(exitCode).toBe(1);
+    expect(stderrText(capture)).toContain("--auth-db");
   });
 });

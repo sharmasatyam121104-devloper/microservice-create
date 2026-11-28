@@ -1,7 +1,10 @@
-import path from "node:path";
 import { ArgumentError } from "../args.js";
 import type { Command } from "../command.js";
-import { createProject, isValidProjectName } from "../lib/project/create.js";
+import {
+  createProject,
+  isValidProjectName,
+  projectNameFromDirectory,
+} from "../lib/project/create.js";
 import { createInteractiveSession, runWizard } from "../lib/project/wizard.js";
 
 export const createCommand: Command = {
@@ -15,7 +18,7 @@ export const createCommand: Command = {
   positionals: [
     {
       name: "name",
-      description: "Project name, which is also the default directory name",
+      description: 'Project name, or "." to scaffold in the current directory',
       required: false,
     },
   ],
@@ -41,18 +44,15 @@ export const createCommand: Command = {
   ],
   examples: [
     "microservice-create create",
+    "microservice-create create .",
     "microservice-create create my-app --yes",
     "microservice-create create my-app --no-install --dry-run",
   ],
   async run(invocation, context) {
     const yes = invocation.options.yes === true;
-    let name = invocation.positionals[0];
-    let useCurrentDirectory = false;
-
-    if (name === ".") {
-      name = path.basename(context.cwd);
-      useCurrentDirectory = true;
-    }
+    const positionalName = invocation.positionals[0];
+    const useCurrentDirectory = positionalName === ".";
+    let name = useCurrentDirectory ? projectNameFromDirectory(context.cwd) : positionalName;
     let install =
       typeof invocation.options.install === "boolean" ? invocation.options.install : undefined;
     let git = typeof invocation.options.git === "boolean" ? invocation.options.git : undefined;
@@ -60,13 +60,15 @@ export const createCommand: Command = {
     if (
       !yes &&
       context.isTTY &&
-      (name === undefined || install === undefined || git === undefined)
+      (name === undefined || useCurrentDirectory || install === undefined || git === undefined)
     ) {
       const session = createInteractiveSession();
 
       try {
-        const answers = await runWizard(session.ask, { defaultName: "my-microservices" });
-        name = name ?? answers.projectName;
+        const answers = await runWizard(session.ask, {
+          defaultName: name ?? "my-microservices",
+        });
+        name = name === undefined || useCurrentDirectory ? answers.projectName : name;
         install = install ?? answers.install;
         git = git ?? answers.git;
       } finally {
@@ -80,7 +82,7 @@ export const createCommand: Command = {
       );
     }
 
-    if (!useCurrentDirectory && !isValidProjectName(name)) {
+    if (!isValidProjectName(name)) {
       throw new ArgumentError(
         "Project names must start with a letter and contain only lowercase letters, numbers, and hyphens.",
       );
