@@ -50,4 +50,4 @@ Its only npm dependency is [`@microservice-scapfold/config`](https://www.npmjs.c
 - Node.js >= 22.15.0
 - npm >= 10
 
-See the repository README and `docs/` for full documentation.
+See the repository README and [`docs/index.html`](../../docs/index.html) for full documentation.

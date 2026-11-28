@@ -37,7 +37,7 @@ npm run dev
 | `@microservice-scapfold/telemetry`    | Opt-in OpenTelemetry tracing (disabled by default)                  |
 
 - A reference API gateway (`apps/api-gateway`) that every created project receives.
-- Documentation under [`docs/`](docs/) for architecture, adding services, environment variables, logging, and Docker.
+- A single-page documentation site at [`docs/index.html`](docs/index.html) covering Quick Start, CLI commands, auth, architecture, folder structure, and FAQ.
 
 ## Repository structure
 
