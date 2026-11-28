@@ -1,0 +1,12 @@
+import type { NextFunction, Request, Response } from "express";
+
+export function {{artifactCamel}}Middleware(
+  _request: Request,
+  response: Response,
+  next: NextFunction,
+): void {
+  response.setHeader("cache-control", "no-store");
+  response.setHeader("pragma", "no-cache");
+
+  next();
+}

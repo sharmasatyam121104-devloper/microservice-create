@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import bcrypt from "bcrypt";
+import { db } from "../lib/database.js";
+import { verifyRefreshToken } from "../lib/jwt.js";
+import type { User, UserWithPassword } from "../types/user.types.js";
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+function toPublicUser(user: UserWithPassword): User {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
+
+function findUserByEmail(email: string): UserWithPassword | undefined {
+  for (const record of db.users.values()) {
+    if (record.email === email) {
+      return record;
+    }
+  }
+
+  return undefined;
+}
+
+// registerUser - hashes the password and stores the user
+export async function registerUser(input: RegisterInput): Promise<User> {
+  if (findUserByEmail(input.email)) {
+    throw new Error("Email is already registered.");
+  }
+
+  const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
+  const hashedPassword = await bcrypt.hash(input.password, saltRounds);
+
+  const record: UserWithPassword = {
+    id: randomUUID(),
+    name: input.name,
+    email: input.email,
+    password: hashedPassword,
+    createdAt: new Date(),
+  };
+
+  db.users.set(record.id, record);
+
+  return toPublicUser(record);
+}
+
+// loginUser - validates the credentials and returns the user
+export async function loginUser(email: string, password: string): Promise<User> {
+  const record = findUserByEmail(email);
+
+  if (!record) {
+    throw new Error("Invalid credentials.");
+  }
+
+  const validPassword = await bcrypt.compare(password, record.password);
+
+  if (!validPassword) {
+    throw new Error("Invalid credentials.");
+  }
+
+  return toPublicUser(record);
+}
+
+// refreshToken - resolves the user behind a valid refresh token
+export async function refreshToken(token: string): Promise<User> {
+  const payload = verifyRefreshToken(token);
+  const record = db.users.get(payload.userId);
+
+  if (!record) {
+    throw new Error("User not found.");
+  }
+
+  return toPublicUser(record);
+}

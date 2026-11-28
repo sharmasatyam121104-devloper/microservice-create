@@ -1,0 +1,26 @@
+/**
+ * Development server starter for microservice scaffold
+ * Starts api-gateway and all registered services
+ * Each service runs on its own port
+ */
+
+import { createApiGateway } from "../gateway/server.js";
+import { startAllServices } from "../services/index.js";
+
+const apiGateway = createApiGateway();
+await apiGateway.start();
+
+// Start all registered services
+const servicesResult = await startAllServices();
+
+if (servicesResult.failed > 0) {
+  console.error(`\n❌ ${servicesResult.failed} service(s) failed to start:`);
+  servicesResult.errors.forEach((err) => {
+    console.error(`  - ${err.service}: ${err.message}`);
+  });
+  process.exit(1);
+}
+
+console.log("\n🚀 All services started successfully!");
+console.log(`   API Gateway: http://localhost:${apiGateway.port}`);
+console.log(`   Press Ctrl+C to stop all servers\n`);

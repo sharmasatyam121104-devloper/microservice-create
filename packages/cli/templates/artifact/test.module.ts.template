@@ -1,0 +1,86 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { {{modulePascal}}ItemRecord } from "../src/modules/{{moduleName}}/{{moduleName}}.types.js";
+
+vi.mock("../src/modules/{{moduleName}}/{{moduleName}}.repository.js", () => ({
+  create{{modulePascal}}Item: vi.fn(),
+  find{{modulePascal}}ItemById: vi.fn(),
+  list{{modulePascal}}Items: vi.fn(),
+  count{{modulePascal}}Items: vi.fn(),
+}));
+
+const { createApp } = await import("../src/app.js");
+const {{moduleCamel}}Repository = await import("../src/modules/{{moduleName}}/{{moduleName}}.repository.js");
+
+const { app } = createApp();
+const itemId = "{{#ifDatabase}}507f1f77bcf86cd799439011{{/ifDatabase}}{{#unlessDatabase}}0f8fad5b-d9cb-469f-a165-70867728950e{{/unlessDatabase}}";
+const missingItemId =
+  "{{#ifDatabase}}507f1f77bcf86cd799439012{{/ifDatabase}}{{#unlessDatabase}}f47ac10b-58cc-4372-a567-0e02b2c3d479{{/unlessDatabase}}";
+
+function createFakeItem(overrides: Partial<{{modulePascal}}ItemRecord> = {}): {{modulePascal}}ItemRecord {
+  const timestamp = new Date("2026-01-01T00:00:00.000Z");
+
+  return {
+    id: itemId,
+    title: "First item",
+    description: "A stored item.",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("{{serviceName}} {{moduleName}} endpoints", () => {
+  it("creates an item", async () => {
+    vi.mocked({{moduleCamel}}Repository.create{{modulePascal}}Item).mockResolvedValue(createFakeItem());
+
+    const response = await request(app).post("{{moduleMount}}/items").send({
+      title: "First item",
+      description: "A stored item.",
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.title).toBe("First item");
+  });
+
+  it("rejects a missing title", async () => {
+    const response = await request(app).post("{{moduleMount}}/items").send({
+      title: "",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("returns an item by id", async () => {
+    vi.mocked({{moduleCamel}}Repository.find{{modulePascal}}ItemById).mockResolvedValue(createFakeItem());
+
+    const response = await request(app).get(`{{moduleMount}}/items/${itemId}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.description).toBe("A stored item.");
+  });
+
+  it("returns not found for an unknown item", async () => {
+    vi.mocked({{moduleCamel}}Repository.find{{modulePascal}}ItemById).mockResolvedValue(null);
+
+    const response = await request(app).get(`{{moduleMount}}/items/${missingItemId}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("lists items", async () => {
+    vi.mocked({{moduleCamel}}Repository.list{{modulePascal}}Items).mockResolvedValue([createFakeItem()]);
+    vi.mocked({{moduleCamel}}Repository.count{{modulePascal}}Items).mockResolvedValue(1);
+
+    const response = await request(app).get("{{moduleMount}}/items");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.items).toHaveLength(1);
+  });
+});

@@ -1,0 +1,36 @@
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+
+const { app } = createApp();
+
+describe("{{serviceName}} smoke", () => {
+  it("serves the liveness endpoint", async () => {
+    const response = await request(app).get("/health");
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("ok");
+    expect(response.body.service).toBe("{{serviceName}}");
+  });
+
+{{#ifDatabase}}  it("reports degraded readiness while MongoDB is disconnected", async () => {
+    const response = await request(app).get("/ready");
+
+    expect(response.status).toBe(503);
+    expect(response.body.status).toBe("degraded");
+    expect(response.body.database).toBe("disconnected");
+  });
+{{/ifDatabase}}{{#unlessDatabase}}  it("reports readiness without external dependencies", async () => {
+    const response = await request(app).get("/ready");
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("ok");
+  });
+{{/unlessDatabase}}
+  it("returns the standard not-found payload for unknown routes", async () => {
+    const response = await request(app).get("/{{serviceName}}/does-not-exist");
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+});

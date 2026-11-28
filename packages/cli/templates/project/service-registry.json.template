@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "portRange": {
+    "start": 3000,
+    "assignmentStart": 4004,
+    "end": 4010
+  },
+  "services": [
+    {
+      "name": "api-gateway",
+      "type": "gateway",
+      "packageName": "@microservice-scapfold/api-gateway",
+      "directory": "apps/api-gateway",
+      "port": 4000,
+      "internalUrl": "http://api-gateway:4000",
+      "public": true,
+      "hasDatabase": false
+    }
+  ]
+}

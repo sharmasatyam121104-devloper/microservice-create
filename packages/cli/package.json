@@ -1,0 +1,42 @@
+{
+  "name": "microservice-create",
+  "version": "0.1.0",
+  "description": "CLI to create and manage microservice-scapfold projects and services.",
+  "type": "module",
+  "bin": {
+    "microservice-create": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "scaffold"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@microservice-scapfold/config": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "keywords": [
+    "cli",
+    "microservices",
+    "scaffold",
+    "typescript",
+    "express"
+  ],
+  "license": "MIT"
+}

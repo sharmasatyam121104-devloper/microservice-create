@@ -1,0 +1,151 @@
+import jwt from "jsonwebtoken";
+import type { SignOptions } from "jsonwebtoken";
+
+export interface JwtPayload {
+  userId: string;
+  email: string;
+  name?: string;
+  iat?: number;
+  exp?: number;
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpires: Date;
+  refreshTokenExpires: Date;
+}
+
+const DEFAULT_ACCESS_TOKEN_SECONDS = 900;
+const DEFAULT_REFRESH_TOKEN_SECONDS = 604800;
+
+function secondsOf(value: string | number | undefined, fallbackSeconds: number): number {
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackSeconds;
+  }
+
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+
+  return fallbackSeconds;
+}
+
+/**
+ * Reads a duration expressed in seconds from the environment.
+ * Values that are missing or not positive numbers fall back to the default.
+ */
+export function tokenDurationSeconds(variable: string, fallbackSeconds: number): number {
+  return secondsOf(process.env[variable], fallbackSeconds);
+}
+
+function signingSecret(): string {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured.");
+  }
+
+  return secret;
+}
+
+function accessTokenOptions(): SignOptions {
+  return { expiresIn: tokenDurationSeconds("JWT_EXPIRES_IN", DEFAULT_ACCESS_TOKEN_SECONDS) };
+}
+
+function refreshTokenOptions(): SignOptions {
+  return {
+    expiresIn: tokenDurationSeconds("REFRESH_TOKEN_EXPIRES_IN", DEFAULT_REFRESH_TOKEN_SECONDS),
+  };
+}
+
+function toPayload(decoded: unknown): JwtPayload {
+  if (typeof decoded !== "object" || decoded === null) {
+    throw new Error("Invalid token payload.");
+  }
+
+  const claims = decoded as Record<string, unknown>;
+
+  if (typeof claims.userId !== "string" || typeof claims.email !== "string") {
+    throw new Error("Invalid token payload.");
+  }
+
+  const payload: JwtPayload = {
+    userId: claims.userId,
+    email: claims.email,
+  };
+
+  if (typeof claims.name === "string") {
+    payload.name = claims.name;
+  }
+
+  if (typeof claims.iat === "number") {
+    payload.iat = claims.iat;
+  }
+
+  if (typeof claims.exp === "number") {
+    payload.exp = claims.exp;
+  }
+
+  return payload;
+}
+
+/**
+ * Signs an access token for a user
+ */
+export function signAccessToken(payload: JwtPayload): string {
+  return jwt.sign(payload, signingSecret(), accessTokenOptions());
+}
+
+/**
+ * Signs a refresh token for a user
+ */
+export function signRefreshToken(payload: JwtPayload): string {
+  return jwt.sign({ ...payload, type: "refresh" }, signingSecret(), refreshTokenOptions());
+}
+
+/**
+ * Verifies a JWT access token
+ */
+export function verifyAccessToken(token: string): JwtPayload {
+  return toPayload(jwt.verify(token, signingSecret()));
+}
+
+/**
+ * Verifies a JWT refresh token and rejects access tokens
+ */
+export function verifyRefreshToken(token: string): JwtPayload {
+  const decoded = jwt.verify(token, signingSecret());
+
+  if (typeof decoded === "string" || decoded.type !== "refresh") {
+    throw new Error("Invalid refresh token.");
+  }
+
+  return toPayload(decoded);
+}
+
+/**
+ * Generates a JWT access token and refresh token for a user
+ */
+export function generateTokenPair(
+  payload: JwtPayload,
+  accessTokenOverrides?: SignOptions,
+  refreshTokenOverrides?: SignOptions,
+): TokenPair {
+  const accessOptions: SignOptions = { ...accessTokenOptions(), ...accessTokenOverrides };
+  const refreshOptions: SignOptions = { ...refreshTokenOptions(), ...refreshTokenOverrides };
+
+  const accessSeconds = secondsOf(accessOptions.expiresIn, DEFAULT_ACCESS_TOKEN_SECONDS);
+  const refreshSeconds = secondsOf(refreshOptions.expiresIn, DEFAULT_REFRESH_TOKEN_SECONDS);
+
+  const accessToken = jwt.sign(payload, signingSecret(), accessOptions);
+  const refreshToken = jwt.sign({ ...payload, type: "refresh" }, signingSecret(), refreshOptions);
+
+  return {
+    accessToken,
+    refreshToken,
+    accessTokenExpires: new Date(Date.now() + accessSeconds * 1000),
+    refreshTokenExpires: new Date(Date.now() + refreshSeconds * 1000),
+  };
+}

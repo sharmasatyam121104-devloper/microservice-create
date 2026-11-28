@@ -1,0 +1,74 @@
+{{#ifDatabase}}import { {{modulePascal}}ItemModel, type {{modulePascal}}ItemDocument } from "./{{moduleCamel}}.model.js";
+import type { Create{{modulePascal}}Input, {{modulePascal}}ItemRecord } from "./{{moduleCamel}}.types.js";
+
+function toRecord(item: {{modulePascal}}ItemDocument): {{modulePascal}}ItemRecord {
+  return {
+    id: item._id.toString(),
+    title: item.title,
+    description: item.description,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+export async function create{{modulePascal}}Item(input: Create{{modulePascal}}Input): Promise<{{modulePascal}}ItemRecord> {
+  const item = await {{modulePascal}}ItemModel.create(input);
+  return toRecord(item);
+}
+
+export async function find{{modulePascal}}ItemById({{moduleCamel}}Id: string): Promise<{{modulePascal}}ItemRecord | null> {
+  const item = await {{modulePascal}}ItemModel.findById({{moduleCamel}}Id);
+  return item ? toRecord(item) : null;
+}
+
+export async function list{{modulePascal}}Items(
+  limit: number,
+  offset: number,
+): Promise<{{modulePascal}}ItemRecord[]> {
+  const items = await {{modulePascal}}ItemModel.find()
+    .sort({ createdAt: -1 })
+    .skip(offset)
+    .limit(limit);
+
+  return items.map((item) => toRecord(item));
+}
+
+export async function count{{modulePascal}}Items(): Promise<number> {
+  return {{modulePascal}}ItemModel.countDocuments();
+}
+{{/ifDatabase}}{{#unlessDatabase}}import { randomUUID } from "node:crypto";
+import type { Create{{modulePascal}}Input, {{modulePascal}}ItemRecord } from "./{{moduleCamel}}.types.js";
+
+const {{moduleCamel}}Items = new Map<string, {{modulePascal}}ItemRecord>();
+
+export async function create{{modulePascal}}Item(input: Create{{modulePascal}}Input): Promise<{{modulePascal}}ItemRecord> {
+  const now = new Date();
+  const item: {{modulePascal}}ItemRecord = {
+    id: randomUUID(),
+    title: input.title,
+    description: input.description,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  {{moduleCamel}}Items.set(item.id, item);
+  return item;
+}
+
+export async function find{{modulePascal}}ItemById({{moduleCamel}}Id: string): Promise<{{modulePascal}}ItemRecord | null> {
+  return {{moduleCamel}}Items.get({{moduleCamel}}Id) ?? null;
+}
+
+export async function list{{modulePascal}}Items(
+  limit: number,
+  offset: number,
+): Promise<{{modulePascal}}ItemRecord[]> {
+  return Array.from({{moduleCamel}}Items.values())
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .slice(offset, offset + limit);
+}
+
+export async function count{{modulePascal}}Items(): Promise<number> {
+  return {{moduleCamel}}Items.size;
+}
+{{/unlessDatabase}}

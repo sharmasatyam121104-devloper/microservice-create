@@ -1,0 +1,37 @@
+import type { NextFunction, Request, Response } from "express";
+import { verifyAccessToken } from "../lib/jwt.js";
+
+export function authMiddleware(request: Request, response: Response, next: NextFunction): void {
+  let token: string | undefined;
+
+  // Try to get access token from httpOnly cookie first
+  if (request.cookies && request.cookies.accessToken) {
+    token = request.cookies.accessToken as string;
+  }
+
+  // If no cookie token, try Authorization header
+  if (!token) {
+    const authHeader = request.headers["authorization"];
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1];
+    }
+  }
+
+  if (!token) {
+    response.status(401).json({
+      success: false,
+      message: "Access denied. No token provided in cookie or header.",
+    });
+    return;
+  }
+
+  try {
+    request.user = verifyAccessToken(token);
+    next();
+  } catch {
+    response.status(401).json({
+      success: false,
+      message: "Invalid or expired token.",
+    });
+  }
+}

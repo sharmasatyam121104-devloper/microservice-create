@@ -1,0 +1,15 @@
+name: {{projectName}}
+
+services:
+  mongo:
+    ports:
+      - "27017:27017"
+
+  # BEGIN GENERATED DEV SERVICES
+  # END GENERATED DEV SERVICES
+
+  api-gateway:
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+      CORS_ORIGINS: "*"

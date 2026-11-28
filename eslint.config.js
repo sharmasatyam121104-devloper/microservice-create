@@ -5,7 +5,14 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "logs/**", "package-lock.json"],
+    ignores: [
+      "**/dist/**",
+      "**/node_modules/**",
+      "**/coverage/**",
+      "logs/**",
+      "package-lock.json",
+      "packages/cli/scaffold/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

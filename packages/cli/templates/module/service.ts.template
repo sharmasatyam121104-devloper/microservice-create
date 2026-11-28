@@ -1,0 +1,50 @@
+import { NotFoundError } from "@microservice-scapfold/errors";
+import type { PaginatedResult } from "@microservice-scapfold/shared-types";
+import * as {{moduleCamel}}Repository from "./{{moduleCamel}}.repository.js";
+import type {
+  Create{{modulePascal}}Input,
+  {{modulePascal}}Item,
+  {{modulePascal}}ItemRecord,
+} from "./{{moduleCamel}}.types.js";
+
+function to{{modulePascal}}Item(item: {{modulePascal}}ItemRecord): {{modulePascal}}Item {
+  return {
+    id: item.id,
+    title: item.title,
+    description: item.description,
+    createdAt: item.createdAt.toISOString(),
+    updatedAt: item.updatedAt.toISOString(),
+  };
+}
+
+export async function create{{modulePascal}}Item(input: Create{{modulePascal}}Input): Promise<{{modulePascal}}Item> {
+  const item = await {{moduleCamel}}Repository.create{{modulePascal}}Item(input);
+  return to{{modulePascal}}Item(item);
+}
+
+export async function get{{modulePascal}}ItemById({{moduleCamel}}Id: string): Promise<{{modulePascal}}Item> {
+  const item = await {{moduleCamel}}Repository.find{{modulePascal}}ItemById({{moduleCamel}}Id);
+
+  if (!item) {
+    throw new NotFoundError("{{modulePascal}} item not found.");
+  }
+
+  return to{{modulePascal}}Item(item);
+}
+
+export async function list{{modulePascal}}Items(
+  limit: number,
+  offset: number,
+): Promise<PaginatedResult<{{modulePascal}}Item>> {
+  const [items, total] = await Promise.all([
+    {{moduleCamel}}Repository.list{{modulePascal}}Items(limit, offset),
+    {{moduleCamel}}Repository.count{{modulePascal}}Items(),
+  ]);
+
+  return {
+    items: items.map((item) => to{{modulePascal}}Item(item)),
+    total,
+    limit,
+    offset,
+  };
+}

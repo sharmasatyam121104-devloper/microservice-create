@@ -20,6 +20,8 @@ export const commonEnvSchema = z.object({
   CORS_ORIGINS: z.string().min(1).default("*"),
   REQUEST_BODY_LIMIT: z.string().min(1).default("1mb"),
   REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
 });
 
 export type CommonEnvironment = z.infer<typeof commonEnvSchema>;

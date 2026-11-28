@@ -1,0 +1,8 @@
+import { Router } from "express";
+import { create{{modulePascal}}Item, get{{modulePascal}}ItemById, list{{modulePascal}}Items } from "./{{moduleCamel}}.controller.js";
+
+export const {{moduleCamel}}Router = Router();
+
+{{moduleCamel}}Router.post("/items", create{{modulePascal}}Item);
+{{moduleCamel}}Router.get("/items", list{{modulePascal}}Items);
+{{moduleCamel}}Router.get("/items/:id", get{{modulePascal}}ItemById);

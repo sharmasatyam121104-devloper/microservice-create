@@ -3,6 +3,8 @@ dist/
 coverage/
 *.tsbuildinfo
 
+packages/cli/scaffold/
+
 .env
 .env.local
 .env.*.local

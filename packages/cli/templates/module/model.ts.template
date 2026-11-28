@@ -1,0 +1,39 @@
+import { Schema, model, type HydratedDocument } from "mongoose";
+
+export interface {{modulePascal}}ItemFields {
+  title: string;
+  description: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type {{modulePascal}}ItemDocument = HydratedDocument<{{modulePascal}}ItemFields>;
+
+const {{moduleCamel}}ItemSchema = new Schema<{{modulePascal}}ItemFields>(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120,
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 500,
+    },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  },
+);
+
+{{moduleCamel}}ItemSchema.index({ createdAt: -1 });
+
+export const {{modulePascal}}ItemModel = model<{{modulePascal}}ItemFields>(
+  "{{modulePascal}}Item",
+  {{moduleCamel}}ItemSchema,
+  "{{moduleCamel}}_items",
+);

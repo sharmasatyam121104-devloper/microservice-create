@@ -1,0 +1,56 @@
+# {{projectName}}
+
+Microservices project created with `microservice-create`.
+
+## Quick start
+
+```powershell
+# 1. Install every workspace dependency
+npm run install:all
+
+# 2. Create your local environment file
+Copy-Item .env.example .env
+
+# 3. Start the gateway and every registered service
+npm run dev:all
+
+# 4. Stop everything started by the project
+npm run stop:all
+```
+
+On Linux or macOS, use `cp .env.example .env` instead of `Copy-Item`.
+
+Open the gateway health endpoint at `http://localhost:4000/health`.
+
+## What is here
+
+- `apps/api-gateway` - the only public HTTP entry point (port 4000).
+- `apps/services/` - one directory per generated service.
+- `packages/` - shared configuration, logging, errors, types, and the CLI.
+- `service-registry.json` - source of truth for ports, routes, and databases.
+- `scripts/` - process management and service generation helpers.
+
+## Adding a service
+
+```powershell
+npm run generate:service -- billing
+# or, with the CLI directly:
+npx microservice-create generate billing
+```
+
+The generator registers the service in `service-registry.json`, the gateway,
+Docker Compose, the npm scripts, and the environment examples, then installs
+and verifies it.
+
+## Useful commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev:all` | Start the gateway and every registered service |
+| `npm run stop:all` | Stop everything started by `dev:all` |
+| `npm run health` | Check the health of every registered service |
+| `npm run build` | Build every workspace |
+| `npm run test` | Run every test suite |
+| `npx microservice-create list` | List registered services |
+| `npx microservice-create info` | Show project details |
+| `npx microservice-create doctor` | Diagnose common setup problems |

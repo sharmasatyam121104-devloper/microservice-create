@@ -1,0 +1,33 @@
+import type { Request, Response } from "express";
+import type { ApiSuccessResponse, PaginatedResult } from "@microservice-scapfold/shared-types";
+import {
+  create{{modulePascal}}Schema,
+  {{moduleCamel}}IdParamsSchema,
+  list{{modulePascal}}sQuerySchema,
+} from "./{{moduleCamel}}.schema.js";
+import * as {{moduleCamel}}Service from "./{{moduleCamel}}.service.js";
+import type { {{modulePascal}}Item } from "./{{moduleCamel}}.types.js";
+
+export async function create{{modulePascal}}Item(request: Request, response: Response): Promise<void> {
+  const input = create{{modulePascal}}Schema.parse(request.body);
+  const item = await {{moduleCamel}}Service.create{{modulePascal}}Item(input);
+  const body: ApiSuccessResponse<{{modulePascal}}Item> = { data: item };
+
+  response.status(201).json(body);
+}
+
+export async function get{{modulePascal}}ItemById(request: Request, response: Response): Promise<void> {
+  const params = {{moduleCamel}}IdParamsSchema.parse(request.params);
+  const item = await {{moduleCamel}}Service.get{{modulePascal}}ItemById(params.id);
+  const body: ApiSuccessResponse<{{modulePascal}}Item> = { data: item };
+
+  response.status(200).json(body);
+}
+
+export async function list{{modulePascal}}Items(request: Request, response: Response): Promise<void> {
+  const query = list{{modulePascal}}sQuerySchema.parse(request.query);
+  const result = await {{moduleCamel}}Service.list{{modulePascal}}Items(query.limit, query.offset);
+  const body: ApiSuccessResponse<PaginatedResult<{{modulePascal}}Item>> = { data: result };
+
+  response.status(200).json(body);
+}

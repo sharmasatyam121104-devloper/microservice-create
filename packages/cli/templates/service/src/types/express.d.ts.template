@@ -1,0 +1,13 @@
+import type { JwtPayload } from "../lib/jwt.js";
+
+declare global {
+  namespace Express {
+    interface Request {
+      requestId: string;
+      correlationId: string;
+      user?: JwtPayload;
+    }
+  }
+}
+
+export {};

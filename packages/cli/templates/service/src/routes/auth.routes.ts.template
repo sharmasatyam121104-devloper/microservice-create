@@ -1,0 +1,171 @@
+import { Router } from "express";
+import type { Request, Response } from "express";
+import { loginUser, refreshToken, registerUser } from "../controllers/auth.controller.js";
+import { authMiddleware } from "../middleware/auth.middleware.js";
+import { signAccessToken, signRefreshToken, tokenDurationSeconds } from "../lib/jwt.js";
+import type { User } from "../types/user.types.js";
+
+export const authRouter = Router();
+
+function nodeEnvironment(): string {
+  return process.env.NODE_ENV || "development";
+}
+
+function issueTokens(user: User): { accessToken: string; refreshToken: string } {
+  const payload = { userId: user.id, email: user.email, name: user.name };
+
+  return {
+    accessToken: signAccessToken(payload),
+    refreshToken: signRefreshToken(payload),
+  };
+}
+
+function setRefreshTokenCookie(response: Response, refreshToken: string, nodeEnv: string): void {
+  const isProduction = nodeEnv === "production";
+
+  response.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "strict" : "lax",
+    path: "{{routePrefix}}/refresh",
+    maxAge: tokenDurationSeconds("REFRESH_TOKEN_EXPIRES_IN", 604800) * 1000,
+  });
+}
+
+function setAccessTokenCookie(response: Response, accessToken: string, nodeEnv: string): void {
+  const isProduction = nodeEnv === "production";
+
+  response.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "strict" : "lax",
+    path: "/",
+    maxAge: tokenDurationSeconds("JWT_EXPIRES_IN", 900) * 1000,
+  });
+}
+
+authRouter.post("/register", async (request: Request, response: Response): Promise<void> => {
+  try {
+    const { name, email, password } = request.body;
+
+    const user = await registerUser({ name, email, password });
+    const tokens = issueTokens(user);
+
+    setRefreshTokenCookie(response, tokens.refreshToken, nodeEnvironment());
+    setAccessTokenCookie(response, tokens.accessToken, nodeEnvironment());
+
+    response.status(201).json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        },
+        tokens,
+      },
+    });
+  } catch (error: any) {
+    response.status(400).json({
+      success: false,
+      message: error.message || "Registration failed.",
+    });
+  }
+});
+
+authRouter.post("/login", async (request: Request, response: Response): Promise<void> => {
+  try {
+    const { email, password } = request.body;
+
+    const user = await loginUser(email, password);
+    const tokens = issueTokens(user);
+
+    setRefreshTokenCookie(response, tokens.refreshToken, nodeEnvironment());
+    setAccessTokenCookie(response, tokens.accessToken, nodeEnvironment());
+
+    response.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        },
+        tokens,
+      },
+    });
+  } catch (error: any) {
+    response.status(401).json({
+      success: false,
+      message: error.message || "Invalid credentials.",
+    });
+  }
+});
+
+authRouter.post("/refresh", async (request: Request, response: Response): Promise<void> => {
+  try {
+    const refreshTokenValue = request.cookies.refreshToken;
+
+    if (!refreshTokenValue) {
+      response.status(401).json({
+        success: false,
+        message: "No refresh token provided.",
+      });
+      return;
+    }
+
+    const user = await refreshToken(refreshTokenValue);
+    const tokens = issueTokens(user);
+
+    setRefreshTokenCookie(response, tokens.refreshToken, nodeEnvironment());
+    setAccessTokenCookie(response, tokens.accessToken, nodeEnvironment());
+
+    response.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+        },
+        tokens,
+      },
+    });
+  } catch (error: any) {
+    response.status(401).json({
+      success: false,
+      message: error.message || "Invalid refresh token.",
+    });
+  }
+});
+
+authRouter.post("/logout", async (request: Request, response: Response): Promise<void> => {
+  try {
+    const nodeEnv = nodeEnvironment();
+
+    response.cookie("accessToken", "", {
+      httpOnly: true,
+      secure: nodeEnv === "production",
+      sameSite: nodeEnv === "production" ? "strict" : "lax",
+      path: "/",
+      maxAge: 0,
+    });
+    response.cookie("refreshToken", "", {
+      httpOnly: true,
+      secure: nodeEnv === "production",
+      sameSite: nodeEnv === "production" ? "strict" : "lax",
+      path: "{{routePrefix}}/refresh",
+      maxAge: 0,
+    });
+
+    response.json({
+      success: true,
+      message: "Logged out successfully.",
+    });
+  } catch (error: any) {
+    response.status(500).json({
+      success: false,
+      message: error.message || "Logout failed.",
+    });
+  }
+});

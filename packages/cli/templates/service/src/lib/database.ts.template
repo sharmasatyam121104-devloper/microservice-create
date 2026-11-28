@@ -1,0 +1,9 @@
+import type { UserWithPassword } from "../types/user.types.js";
+
+export interface InMemoryDatabase {
+  readonly users: Map<string, UserWithPassword>;
+}
+
+export const db: InMemoryDatabase = {
+  users: new Map(),
+};
