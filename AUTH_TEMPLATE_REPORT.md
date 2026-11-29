@@ -4,7 +4,7 @@
 
 Created authentication template for `generate service auth` command, following existing template patterns in `packages/cli/templates/service/`. All templates use bcrypt (not Bun) and include httpOnly cookie handling with NODE_ENV-based Dev/Production differences.
 
-The generator now prompts for the auth database at generation time: MongoDB (Mongoose, `MONGO_URI`, Mongoose `User` model) or PostgreSQL (Prisma, `DATABASE_URL`, `prisma/schema.prisma`). Non-interactive runs pass `--auth-db mongodb|prisma`. Register/login/refresh/logout, bcrypt, JWT, and httpOnly cookies are identical for both choices.
+The generator now prompts every service for its database at generation time: MongoDB (Mongoose, `MONGODB_URI`, Mongoose `User` model) or PostgreSQL (Prisma, `DATABASE_URL`, `prisma/schema.prisma`). Non-interactive runs pass `--db mongodb|prisma`. Every service also gets compulsory Redis with `redis`, `REDIS_URL`, `src/lib/redis.ts`, `src/lib/cache.ts`, a fatal startup gate, and health reporting. Register/login/refresh/logout, bcrypt, JWT, and httpOnly cookies are identical for both choices.
 
 ## ⚠️ KEY FIXES Applied:
 

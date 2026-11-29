@@ -7,12 +7,12 @@ import {
 } from "../src/lib/generator/render.js";
 
 describe("renderTemplate", () => {
-  it("keeps ifDatabase blocks only when the database is enabled", () => {
+  it("keeps only the selected database provider blocks", () => {
     const template =
-      "keep{{#ifDatabase}} with-db{{/ifDatabase}}{{#unlessDatabase}} no-db{{/unlessDatabase}}";
+      "keep{{#ifMongo}} mongo{{/ifMongo}}{{#ifPrisma}} prisma{{/ifPrisma}}{{#ifDatabase}} db{{/ifDatabase}}{{#unlessDatabase}} no-db{{/unlessDatabase}}";
 
-    expect(renderTemplate(template, { hasDatabase: true })).toBe("keep with-db");
-    expect(renderTemplate(template, { hasDatabase: false })).toBe("keep no-db");
+    expect(renderTemplate(template, { database: "mongodb" })).toBe("keep mongo db");
+    expect(renderTemplate(template, { database: "prisma" })).toBe("keep prisma db");
   });
 
   it("replaces every variable", () => {
@@ -60,12 +60,14 @@ describe("replaceMarkedBlocks", () => {
 describe("buildTemplateContext", () => {
   it("exposes naming variants for templates", () => {
     const details = normalizeServiceName("my-billing");
-    const context = buildTemplateContext(details, 4006, true, false);
+    const context = buildTemplateContext(details, 4006, "mongodb", false);
 
     expect(context.pascalName).toBe("MyBilling");
     expect(context.camelName).toBe("myBilling");
     expect(context.port).toBe(4006);
-    expect(context.hasDatabase).toBe(true);
+    expect(context.database).toBe("mongodb");
+    expect(context.hasRedis).toBe(true);
+    expect(context.redisUrl).toBe("redis://localhost:6379");
     expect(context.exposeInDev).toBe(false);
     expect(context.serviceName).toBe("my-billing-service");
   });

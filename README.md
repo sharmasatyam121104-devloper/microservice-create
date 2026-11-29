@@ -19,16 +19,33 @@ Already inside the folder you want to use? Run `npx microservice-create create .
 
 `create` writes a root `.env` with a random `JWT_SECRET`; `.env.example` keeps a development-only placeholder.
 
-## Auth Guide
+## Service Database and Redis Guide
 
-Generate auth from inside the project:
+Every generated service gets a database and Redis. Interactive runs ask:
 
-```powershell
-npx microservice-create generate service auth --auth-db mongodb
-npx microservice-create generate service auth --auth-db prisma
+```text
+Which database do you want?
+1. MongoDB (Mongoose)
+2. PostgreSQL (Prisma)
 ```
 
-MongoDB uses `MONGO_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Both include bcrypt password hashing, JWT access/refresh tokens, httpOnly cookies, and routes `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout` through the gateway. The generated service `.env` holds only DB settings; the root `.env` keeps the random `JWT_SECRET`.
+For scripts, choose explicitly with `--db`:
+
+```powershell
+npx microservice-create generate service products --db mongodb
+npx microservice-create generate service orders --db prisma
+npx microservice-create generate service auth --db prisma
+```
+
+MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Both include bcrypt password hashing, JWT access/refresh tokens, httpOnly cookies, and routes `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout` through the gateway. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
+
+Redis is compulsory. Each service installs `redis`, creates `src/lib/redis.ts` and `src/lib/cache.ts`, writes `REDIS_URL="redis://localhost:6379"`, connects the database first and Redis second, and refuses to start if Redis is unavailable:
+
+```text
+[ERROR] Redis connection failed, server will not start. Please run Redis on localhost:6379
+```
+
+`GET /health` returns `database`, `redis`, and `status`. `docker-compose.yml` includes `mongo`, `postgres`, and `redis:7`.
 
 ### Prisma checklist (short)
 
@@ -37,9 +54,9 @@ Generation runs `prisma generate` automatically and tries `prisma db push`. The 
 ```powershell
 docker ps
 docker inspect my-postgres | Select-String POSTGRES_PASSWORD
-docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"
-npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma
-npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma
+docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"
+npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma
+npx prisma generate --schema=apps/services/orders-service/prisma/schema.prisma
 ```
 
 If Docker maps `0.0.0.0:5433->5432`, use `5433` in `DATABASE_URL`, not `5432`. Use the same password the container reports.

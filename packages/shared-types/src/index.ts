@@ -29,7 +29,8 @@ export interface HealthResponse {
   service: string;
   uptimeSeconds: number;
   timestamp: string;
-  database?: string;
+  database: string;
+  redis: string;
 }
 
 export interface ReadinessDependency {

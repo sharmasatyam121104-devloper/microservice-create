@@ -16,8 +16,20 @@ import { planGeneration, type GenerateServiceInput, type GenerationPlan } from "
 
 export type { ArtifactInput, ArtifactPlan, ArtifactType } from "./artifacts.js";
 export { artifactTypes, isArtifactType, normalizeArtifactName, planArtifact } from "./artifacts.js";
-export type { AuthDatabase, AuthDatabaseVariant } from "./auth-database.js";
-export { authDatabases, parseAuthDatabase, promptAuthDatabase } from "./auth-database.js";
+export type {
+  AuthDatabase,
+  AuthDatabaseVariant,
+  DatabaseProvider,
+  DatabaseVariant,
+} from "./auth-database.js";
+export {
+  authDatabases,
+  databaseProviders,
+  parseAuthDatabase,
+  parseDatabase,
+  promptAuthDatabase,
+  promptDatabase,
+} from "./auth-database.js";
 export type { GenerateServiceInput, GenerationPlan } from "./plan.js";
 export { normalizeServiceName, serviceShortName } from "./names.js";
 export type { ServiceNameDetails } from "./names.js";
@@ -45,12 +57,8 @@ export function formatPlanLines(plan: GenerationPlan): string[] {
     `  package:   ${plan.details.packageName}`,
     `  port:      ${String(plan.port)}`,
     `  route:     ${plan.details.routePrefix}`,
-    `  database:  ${plan.hasDatabase ? plan.details.databaseName : "none"}`,
-    ...(plan.authDatabase
-      ? [
-          `  auth db:   ${plan.authDatabase === "mongodb" ? "MongoDB (Mongoose)" : "PostgreSQL (Prisma)"}`,
-        ]
-      : []),
+    `  database:  ${plan.database === "mongodb" ? "MongoDB (Mongoose)" : "PostgreSQL (Prisma)"} (${plan.details.databaseName})`,
+    "  redis:     required (redis://localhost:6379)",
     `  dev port:  ${plan.exposeInDev ? "published" : "internal only"}`,
   ];
 }
@@ -120,7 +128,7 @@ export function generateService(
     log(line);
   }
 
-  if (plan.authDatabase === "prisma") {
+  if (plan.database === "prisma") {
     for (const line of formatPrismaChecklist(plan, colors)) {
       log(line);
     }

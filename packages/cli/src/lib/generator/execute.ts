@@ -160,11 +160,11 @@ export function applyGeneration(plan: GenerationPlan, options: ApplyOptions): vo
       "Installing dependencies for the new workspace",
     );
 
-    if (plan.authDatabase === "prisma") {
+    if (plan.database === "prisma") {
       const schema = `${plan.details.directory}/prisma/schema.prisma`;
       runCommand(
         ["npx", "prisma", "generate", `--schema=${schema}`],
-        "Generating the Prisma Client for the new auth service",
+        `Generating the Prisma Client for ${plan.details.name}`,
       );
 
       const push = options.tryRunCommand(

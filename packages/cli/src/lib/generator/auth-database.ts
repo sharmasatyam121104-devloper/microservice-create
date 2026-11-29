@@ -1,11 +1,11 @@
 import type { AskQuestion } from "../project/wizard.js";
 
-export const authDatabases = ["mongodb", "prisma"] as const;
+export const databaseProviders = ["mongodb", "prisma"] as const;
 
-export type AuthDatabase = (typeof authDatabases)[number];
-export type AuthDatabaseVariant = AuthDatabase | "none";
+export type DatabaseProvider = (typeof databaseProviders)[number];
+export type DatabaseVariant = DatabaseProvider;
 
-const authDatabaseAliases: Readonly<Record<string, AuthDatabase>> = {
+const databaseAliases: Readonly<Record<string, DatabaseProvider>> = {
   "1": "mongodb",
   mongo: "mongodb",
   mongodb: "mongodb",
@@ -16,47 +16,55 @@ const authDatabaseAliases: Readonly<Record<string, AuthDatabase>> = {
   prisma: "prisma",
 };
 
-export function parseAuthDatabase(value: string): AuthDatabase {
-  const database = authDatabaseAliases[value.trim().toLowerCase()];
+export function parseDatabase(value: string): DatabaseProvider {
+  const database = databaseAliases[value.trim().toLowerCase()];
 
   if (!database) {
-    throw new Error(
-      `Unknown auth database "${value}". Choose one of: ${authDatabases.join(", ")}.`,
-    );
+    throw new Error(`Unknown database "${value}". Choose one of: ${databaseProviders.join(", ")}.`);
   }
 
   return database;
 }
 
-function authDatabaseQuestion(error?: string): string {
-  const lines = [
-    "Auth ke liye kaun sa database chahiye?",
-    "1. MongoDB (Mongoose)",
-    "2. PostgreSQL (Prisma)",
-  ];
+function databaseQuestion(error?: string): string {
+  const lines = ["Which database do you want?", "1. MongoDB (Mongoose)", "2. PostgreSQL (Prisma)"];
 
   if (error) {
     lines.push(error);
   }
 
-  lines.push("Choose 1 or 2 [1]: ");
+  lines.push("Choose 1 or 2: ");
   return lines.join("\n");
 }
 
-export async function promptAuthDatabase(ask: AskQuestion): Promise<AuthDatabase> {
-  let question = authDatabaseQuestion();
+export async function promptDatabase(ask: AskQuestion): Promise<DatabaseProvider> {
+  let question = databaseQuestion();
+  const error = 'Please enter "1" for MongoDB or "2" for PostgreSQL.';
 
   while (true) {
     const answer = (await ask(question)).trim();
 
     if (answer === "") {
-      return "mongodb";
+      question = databaseQuestion(error);
+      continue;
     }
 
     try {
-      return parseAuthDatabase(answer);
+      return parseDatabase(answer);
     } catch {
-      question = authDatabaseQuestion('Please enter "1" for MongoDB or "2" for PostgreSQL.');
+      question = databaseQuestion(error);
     }
   }
+}
+
+export const authDatabases = databaseProviders;
+export type AuthDatabase = DatabaseProvider;
+export type AuthDatabaseVariant = DatabaseVariant;
+
+export function parseAuthDatabase(value: string): DatabaseProvider {
+  return parseDatabase(value);
+}
+
+export async function promptAuthDatabase(ask: AskQuestion): Promise<DatabaseProvider> {
+  return promptDatabase(ask);
 }

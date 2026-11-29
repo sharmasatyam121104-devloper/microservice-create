@@ -5,6 +5,14 @@ services:
     ports:
       - "27017:27017"
 
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
   # BEGIN GENERATED DEV SERVICES
   # END GENERATED DEV SERVICES
 

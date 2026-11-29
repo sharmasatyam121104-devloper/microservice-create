@@ -4,6 +4,7 @@ x-common-environment: &common-environment
   NODE_ENV: production
   LOG_LEVEL: info
   LOG_TO_FILE: "false"
+  REDIS_URL: redis://redis:6379
 
 services:
   mongo:
@@ -21,6 +22,38 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: {{projectName}}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   # BEGIN GENERATED SERVICES
   # END GENERATED SERVICES
@@ -58,6 +91,7 @@ services:
 
 volumes:
   mongo-data:
+  postgres-data:
 
 networks:
   backend:

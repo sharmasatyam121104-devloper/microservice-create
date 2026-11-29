@@ -6,7 +6,7 @@
     <title>microservice-create — Documentation</title>
     <meta
       name="description"
-      content="microservice-create docs: CLI commands, auth with MongoDB or Prisma, architecture, FAQ, and dev URL table."
+      content="microservice-create docs: CLI commands, MongoDB or Prisma services, compulsory Redis, architecture, FAQ, and dev URL table."
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -26,7 +26,7 @@
           <a href="#home"><span class="num">01</span> Home</a>
           <a href="#getting-started"><span class="num">02</span> Getting Started</a>
           <a href="#commands"><span class="num">03</span> CLI Commands</a>
-          <a href="#auth"><span class="num">04</span> Auth Guide</a>
+          <a href="#auth"><span class="num">04</span> Databases &amp; Redis</a>
           <a href="#architecture"><span class="num">05</span> Architecture</a>
           <a href="#folders"><span class="num">06</span> Folder Structure</a>
           <a href="#urls"><span class="num">07</span> Services URL Table</a>
@@ -90,11 +90,11 @@ npm run dev:all</code></pre>
                 </p>
               </div>
               <div class="feature-card">
-                <span class="feature-chip">Auth</span>
-                <h3>Choose your database</h3>
+                <span class="feature-chip">Data</span>
+                <h3>Database + Redis for every service</h3>
                 <p>
-                  Generate auth with MongoDB/Mongoose or PostgreSQL/Prisma, including JWT access and
-                  refresh cookies.
+                  Choose MongoDB/Mongoose or PostgreSQL/Prisma. Redis is compulsory with a fatal
+                  startup gate and a ready-to-use cache helper.
                 </p>
               </div>
               <div class="feature-card">
@@ -190,21 +190,21 @@ npm run dev:all</code></pre>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">auth</span> Auth with Prisma</h3>
+                <h3><span class="command-chip">prisma</span> PostgreSQL service</h3>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx microservice-create generate service auth --auth-db prisma</code></pre>
+                  <pre><code>npx microservice-create generate service orders --db prisma</code></pre>
                 </div>
-                <p>Generates PostgreSQL/Prisma auth, client, routes, and tests.</p>
+                <p>Generates Prisma client, schema, routes, Redis, tests, and gateway entry.</p>
               </div>
 
               <div class="command-card">
-                <h3><span class="command-chip">service</span> Any service</h3>
+                <h3><span class="command-chip">mongodb</span> MongoDB service</h3>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx microservice-create generate service billing</code></pre>
+                  <pre><code>npx microservice-create generate service products --db mongodb</code></pre>
                 </div>
-                <p>Adds a tested service, gateway route, and registry entry.</p>
+                <p>Generates Mongoose model, routes, Redis, tests, and gateway entry.</p>
               </div>
 
               <div class="command-card">
@@ -237,12 +237,12 @@ npm run dev:all</code></pre>
           </section>
 
           <section class="section" id="auth">
-            <span class="eyebrow">Auth guide</span>
-            <h2>MongoDB or Prisma</h2>
+            <span class="eyebrow">Databases + Redis</span>
+            <h2>MongoDB, Prisma, and Redis</h2>
             <p class="section-intro">
-              Generating a service named <code>auth</code> asks which database it should use. For
-              scripts, choose explicitly with <code>--auth-db mongodb</code> or
-              <code>--auth-db prisma</code>.
+              Every generated service asks which database it should use. There is no stateless
+              option. Interactive runs show exactly two choices; scripts choose explicitly with
+              <code>--db mongodb</code> or <code>--db prisma</code>.
             </p>
 
             <div class="auth-cards">
@@ -253,11 +253,13 @@ npm run dev:all</code></pre>
                 </div>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx microservice-create generate service auth --auth-db mongodb</code></pre>
+                  <pre><code>npx microservice-create generate service products --db mongodb</code></pre>
                 </div>
                 <ul class="clean-list">
-                  <li>Uses <code>MONGO_URI</code> and a Mongoose <code>User</code> model.</li>
-                  <li>Works with the local MongoDB container in the generated Compose files.</li>
+                  <li>Uses <code>MONGODB_URI</code> and a Mongoose <code>User</code> model.</li>
+                  <li>
+                    Installs <code>mongoose</code> and the compulsory <code>redis</code> package.
+                  </li>
                   <li>Routes: register, login, refresh, logout.</li>
                 </ul>
               </div>
@@ -269,7 +271,7 @@ npm run dev:all</code></pre>
                 </div>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx microservice-create generate service auth --auth-db prisma</code></pre>
+                  <pre><code>npx microservice-create generate service orders --db prisma</code></pre>
                 </div>
                 <ul class="clean-list">
                   <li>Uses <code>DATABASE_URL</code> and <code>prisma/schema.prisma</code>.</li>
@@ -279,16 +281,39 @@ npm run dev:all</code></pre>
               </div>
             </div>
 
+            <h3 class="subhead">Redis is compulsory</h3>
+            <p>
+              Every service creates <code>src/lib/redis.ts</code> with connect, disconnect, and
+              health checks, plus <code>src/lib/cache.ts</code> with <code>getCache</code> and
+              <code>setCache</code>. The service connects the database first and Redis second. If
+              Redis is down, the server exits before listening.
+            </p>
+            <div class="code">
+              <button class="copy-btn" type="button">Copy</button>
+              <pre><code>REDIS_URL="redis://localhost:6379"
+[ERROR] Redis connection failed, server will not start. Please run Redis on localhost:6379</code></pre>
+            </div>
+            <ul class="clean-list">
+              <li>
+                <code>GET /health</code> reports <code>database</code>, <code>redis</code>, and
+                <code>status</code>.
+              </li>
+              <li>
+                <code>docker-compose.yml</code> includes <code>redis:7</code> on
+                <code>6379:6379</code>.
+              </li>
+              <li>No warning-only mode: Redis failure is fatal.</li>
+            </ul>
+
             <h3 class="subhead">Prisma setup checklist</h3>
             <p>
-              After a Prisma auth service is generated, the CLI prints this colorful checklist.
-              Green marks success, amber marks warnings, and blue marks commands.
+              After any Prisma service is generated, the CLI prints this colorful checklist. Green
+              marks success, amber marks warnings, and blue marks commands.
             </p>
 
             <div class="checklist">
               <div class="check-row ok">
-                <span class="badge badge-ok">OK</span
-                ><span>Auth service generated with Prisma</span>
+                <span class="badge badge-ok">OK</span><span>Service generated with Prisma</span>
               </div>
               <div class="check-title">Prisma Setup - Do these steps:</div>
 
@@ -320,7 +345,7 @@ npm run dev:all</code></pre>
                 <p class="warn-line">Put the same password in <code>DATABASE_URL</code>:</p>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>DATABASE_URL="postgresql://postgres:1234@localhost:5433/microservice_scapfold_auth?schema=public"</code></pre>
+                  <pre><code>DATABASE_URL="postgresql://postgres:1234@localhost:5433/microservice_scapfold_orders?schema=public"</code></pre>
                 </div>
               </div>
 
@@ -328,7 +353,7 @@ npm run dev:all</code></pre>
                 <strong>4. Create database if it does not exist</strong>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"</code></pre>
+                  <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"</code></pre>
                 </div>
               </div>
 
@@ -336,7 +361,7 @@ npm run dev:all</code></pre>
                 <strong>5. Create tables</strong>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                  <pre><code>npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma</code></pre>
                 </div>
               </div>
 
@@ -344,20 +369,20 @@ npm run dev:all</code></pre>
                 <strong>6. Generate Prisma Client</strong>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma</code></pre>
+                  <pre><code>npx prisma generate --schema=apps/services/orders-service/prisma/schema.prisma</code></pre>
                 </div>
               </div>
 
               <p class="warn-line">
-                Skipping steps 4 and 5 causes “Database microservice_scapfold_auth does not exist”
+                Skipping steps 4 and 5 causes “Database microservice_scapfold_orders does not exist”
                 or “The table public.User does not exist”.
               </p>
             </div>
 
             <div class="callout">
               <strong>Where secrets live:</strong> the root <code>.env</code> keeps the random
-              <code>JWT_SECRET</code>. The generated service <code>.env</code> only holds database
-              settings.
+              <code>JWT_SECRET</code>. The generated service <code>.env</code> holds database and
+              Redis connection settings.
             </div>
           </section>
 

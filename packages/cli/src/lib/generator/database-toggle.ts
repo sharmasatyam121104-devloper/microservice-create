@@ -15,6 +15,8 @@ const NO_DB_READY_BLOCK = `  app.get("/ready", (_request: Request, response: Res
       service: env.serviceName,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
+      database: "not-configured",
+      redis: "not-configured",
     };
 
     response.status(200).json(readiness);
@@ -28,6 +30,7 @@ const DB_READY_BLOCK = `  app.get("/ready", (_request: Request, response: Respon
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       database: getDatabaseStatus(),
+      redis: "not-configured",
     };
 
     response.status(databaseReady ? 200 : 503).json(readiness);

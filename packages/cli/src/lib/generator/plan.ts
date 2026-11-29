@@ -7,7 +7,7 @@ import {
   type RegisteredService,
   type ServiceRegistry,
 } from "@microservice-scapfold/config";
-import type { AuthDatabase, AuthDatabaseVariant } from "./auth-database.js";
+import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
 import { normalizeServiceName, type ServiceNameDetails } from "./names.js";
 import {
   buildModuleContext,
@@ -29,20 +29,18 @@ import {
 export interface GenerateServiceInput {
   readonly name: string;
   readonly port?: number;
-  readonly hasDatabase: boolean;
+  readonly database: DatabaseProvider;
   readonly exposeInDev: boolean;
   readonly dryRun: boolean;
   readonly skipNpm?: boolean;
-  readonly authDatabase?: AuthDatabase;
 }
 
 export interface GenerationPlan {
   readonly paths: WorkspacePaths;
   readonly details: ServiceNameDetails;
   readonly port: number;
-  readonly hasDatabase: boolean;
+  readonly database: DatabaseProvider;
   readonly exposeInDev: boolean;
-  readonly authDatabase?: AuthDatabase;
   readonly serviceDirectory: string;
   readonly registry: ServiceRegistry;
   readonly generatedFiles: ReadonlyMap<string, string>;
@@ -148,10 +146,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     throw new Error(`Route "${details.routePrefix}" is already registered.`);
   }
 
-  if (
-    input.hasDatabase &&
-    registry.services.some((service) => service.databaseName === details.databaseName)
-  ) {
+  if (registry.services.some((service) => service.databaseName === details.databaseName)) {
     throw new Error(`Database "${details.databaseName}" is already registered.`);
   }
 
@@ -172,8 +167,10 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     routePrefix: details.routePrefix,
     envKey: details.envKey,
     slug: details.slug,
-    hasDatabase: input.hasDatabase,
-    ...(input.hasDatabase ? { databaseName: details.databaseName } : {}),
+    hasDatabase: true,
+    databaseName: details.databaseName,
+    databaseProvider: input.database,
+    hasRedis: true,
     exposeInDev: input.exposeInDev,
     generated: true,
   };
@@ -193,23 +190,13 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
   }
 
   const updatedRegistry = updatedRegistryResult.data;
-  const authVariant: AuthDatabaseVariant = input.authDatabase ?? "none";
-  const context = buildTemplateContext(
-    details,
-    port,
-    input.hasDatabase,
-    input.exposeInDev,
-    input.authDatabase,
-  );
+  const databaseVariant: DatabaseVariant = input.database;
+  const context = buildTemplateContext(details, port, input.database, input.exposeInDev);
   const generatedFiles = new Map<string, string>();
   const manifestLines = workspaceManifestLines(paths, updatedRegistry).join("\n");
 
   for (const file of serviceTemplateFiles) {
-    if (file.databaseOnly === true && !input.hasDatabase) {
-      continue;
-    }
-
-    if (file.authVariants !== undefined && !file.authVariants.includes(authVariant)) {
+    if (file.databaseVariants !== undefined && !file.databaseVariants.includes(databaseVariant)) {
       continue;
     }
 
@@ -265,9 +252,8 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     paths,
     details,
     port,
-    hasDatabase: input.hasDatabase,
+    database: input.database,
     exposeInDev: input.exposeInDev,
-    ...(input.authDatabase ? { authDatabase: input.authDatabase } : {}),
     serviceDirectory,
     registry: updatedRegistry,
     generatedFiles,

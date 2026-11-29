@@ -8,7 +8,7 @@ export function formatPrismaChecklist(plan: GenerationPlan, colors: Colorizer): 
 
   return [
     "",
-    colors.green("✅ Auth service generated with Prisma"),
+    colors.green(`✅ ${plan.details.name} generated with Prisma`),
     "",
     colors.yellow("📦 Prisma Setup - Do these steps:"),
     "",

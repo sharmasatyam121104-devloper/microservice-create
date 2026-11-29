@@ -102,7 +102,7 @@ function createFixtureWorkspace(): string {
 
 interface FixtureOptions {
   readonly name?: string;
-  readonly hasDatabase?: boolean;
+  readonly database?: "mongodb" | "prisma";
 }
 
 function createServiceWorkspace(options: FixtureOptions = {}): string {
@@ -111,12 +111,187 @@ function createServiceWorkspace(options: FixtureOptions = {}): string {
   generateService(
     {
       name: options.name ?? "billing",
-      hasDatabase: options.hasDatabase ?? true,
+      database: options.database ?? "mongodb",
       exposeInDev: true,
       dryRun: false,
       skipNpm: true,
     },
     { cwd: root, runCommand: () => undefined, log: () => undefined },
+  );
+
+  return root;
+}
+
+function markServiceStateless(root: string, name: string): void {
+  const registryPath = path.join(root, "service-registry.json");
+  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as {
+    services: Array<Record<string, unknown>>;
+  };
+  const service = registry.services.find((entry) => entry.name === `${name}-service`);
+
+  if (!service) {
+    throw new Error(`Fixture service "${name}-service" was not found.`);
+  }
+
+  service.hasDatabase = false;
+  delete service.databaseName;
+  delete service.databaseProvider;
+  delete service.hasRedis;
+
+  writeFileSync(registryPath, `${JSON.stringify(registry, null, 2)}\n`);
+}
+
+function createLegacyServiceWorkspace(name = "audit"): string {
+  const root = createFixtureWorkspace();
+  const serviceDirectory = path.join(root, "apps", "services", `${name}-service`);
+  const registryPath = path.join(root, "service-registry.json");
+  const registry = JSON.parse(readFileSync(registryPath, "utf8")) as {
+    services: Array<Record<string, unknown>>;
+  };
+
+  registry.services.push({
+    name: `${name}-service`,
+    type: "service",
+    packageName: `@microservice-scapfold/${name}-service`,
+    directory: `apps/services/${name}-service`,
+    port: 4004,
+    internalUrl: `http://${name}-service:4004`,
+    routePrefix: `/api/v1/${name}`,
+    envKey: `${name.toUpperCase().replaceAll("-", "_")}_SERVICE_URL`,
+    slug: name,
+    hasDatabase: false,
+    exposeInDev: true,
+    generated: true,
+  });
+
+  writeFileSync(registryPath, `${JSON.stringify(registry, null, 2)}\n`);
+
+  mkdirSync(path.join(serviceDirectory, "src", "config"), { recursive: true });
+  mkdirSync(path.join(serviceDirectory, "tests"), { recursive: true });
+
+  writeFileSync(
+    path.join(serviceDirectory, "package.json"),
+    `${JSON.stringify(
+      {
+        name: `@microservice-scapfold/${name}-service`,
+        version: "0.1.0",
+        type: "module",
+        scripts: { typecheck: "tsc --noEmit", test: "vitest run" },
+        dependencies: { zod: "3.25.76" },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  writeFileSync(
+    path.join(serviceDirectory, "src", "config", "env.ts"),
+    [
+      'import { z } from "zod";',
+      "",
+      "const commonEnvSchema = z.object({ SERVICE_NAME: z.string() });",
+      `const ${name}EnvSchema = commonEnvSchema.extend({`,
+      "});",
+      "",
+      `export const env = ${name}EnvSchema.parse({`,
+      `  SERVICE_NAME: process.env.SERVICE_NAME ?? "${name}-service",`,
+      "  PORT: Number(process.env.PORT ?? 4004),",
+      "});",
+      "",
+    ].join("\n"),
+  );
+
+  writeFileSync(
+    path.join(serviceDirectory, "src", "app.ts"),
+    [
+      'import express, { type Request, type Response } from "express";',
+      'import type { HealthResponse } from "@microservice-scapfold/shared-types";',
+      'import { env } from "./config/env.js";',
+      "",
+      "export function createApp() {",
+      "  const app = express();",
+      "",
+      '  app.get("/health", (_request: Request, response: Response) => {',
+      '    response.json({ status: "ok", service: env.SERVICE_NAME });',
+      "  });",
+      "",
+      '  app.get("/ready", (_request: Request, response: Response) => {',
+      "    const readiness: HealthResponse = {",
+      '      status: "ok",',
+      "      service: env.serviceName,",
+      "      uptimeSeconds: Math.floor(process.uptime()),",
+      "      timestamp: new Date().toISOString(),",
+      '      database: "not-configured",',
+      '      redis: "not-configured",',
+      "    };",
+      "",
+      "    response.status(200).json(readiness);",
+      "  });",
+      "",
+      "  return { app };",
+      "}",
+      "",
+    ].join("\n"),
+  );
+
+  writeFileSync(
+    path.join(serviceDirectory, "src", "server.ts"),
+    [
+      'import type { Server } from "node:http";',
+      'import { createApp } from "./app.js";',
+      'import { env } from "./config/env.js";',
+      "",
+      "const { app } = createApp();",
+      "",
+      "let server: Server | undefined;",
+      "",
+      "function startServer(): void {",
+      "  server = app.listen(env.PORT, () => {",
+      `    logger.info("${name} service started");`,
+      "  });",
+      "",
+      '  server.on("error", (error) => {',
+      "    console.error(error);",
+      "  });",
+      "",
+      '  process.on("SIGTERM", () => {',
+      "    server?.close(() => {",
+      `      logger.info("${name} service stopped");`,
+      "      process.exit(0);",
+      "    });",
+      "  });",
+      "}",
+      "",
+      "startServer();",
+      "",
+    ].join("\n"),
+  );
+
+  writeFileSync(
+    path.join(serviceDirectory, "tests", "health.test.ts"),
+    [
+      'import { describe, expect, it } from "vitest";',
+      'import request from "supertest";',
+      'import { createApp } from "../src/app.js";',
+      "",
+      'describe("/ready", () => {',
+      "  const { app } = createApp();",
+      "",
+      '  it("returns readiness without a database dependency", async () => {',
+      '    const response = await request(app).get("/ready");',
+      "",
+      "    expect(response.status).toBe(200);",
+      '    expect(response.body.status).toBe("ok");',
+      "  });",
+      "});",
+      "",
+    ].join("\n"),
+  );
+
+  writeFileSync(path.join(serviceDirectory, ".env.example"), "PORT=4004\n");
+  writeFileSync(
+    path.join(serviceDirectory, "README.md"),
+    `# ${name} service\n\n- Storage: in-memory example repository (data resets when the process restarts)\n`,
   );
 
   return root;
@@ -176,7 +351,8 @@ describe("planArtifact - module", () => {
   });
 
   it("skips the model for stateless services", () => {
-    const root = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const root = createServiceWorkspace({ name: "audit" });
+    markServiceStateless(root, "audit");
     const plan = planArtifact(
       { type: "module", name: "invoice", service: "audit", removal: false, dryRun: true },
       root,
@@ -484,7 +660,7 @@ describe("generateArtifact - middleware and tests", () => {
 
 describe("generateArtifact - database", () => {
   it("enables the database on a stateless service", () => {
-    const root = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const root = createLegacyServiceWorkspace("audit");
     const commands: string[][] = [];
 
     const plan = planArtifact(
@@ -560,7 +736,7 @@ describe("generateArtifact - database", () => {
       planArtifact({ type: "database", name: "billing", removal: false, dryRun: true }, root),
     ).toThrow("already database-backed");
 
-    const stateless = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const stateless = createLegacyServiceWorkspace("audit");
     const stray = path.join(
       stateless,
       "apps/services/audit-service/src/modules/legacy/legacy.model.ts",
@@ -574,7 +750,7 @@ describe("generateArtifact - database", () => {
   });
 
   it("rolls back every database change when a step fails", () => {
-    const root = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const root = createLegacyServiceWorkspace("audit");
     const appBefore = readServiceFile(root, "apps/services/audit-service/src/app.ts");
     const registryBefore = readServiceFile(root, "service-registry.json");
 
@@ -604,11 +780,11 @@ describe("generateArtifact - database", () => {
   });
 
   it("disables the database and reverses every change", () => {
-    const root = createServiceWorkspace();
+    const root = createLegacyServiceWorkspace("billing");
     const commands: string[][] = [];
 
     generateArtifact(
-      { type: "module", name: "example", service: "billing", removal: true, dryRun: false },
+      { type: "database", name: "billing", removal: false, dryRun: false },
       { cwd: root, runCommand: noopRunner, log: noopLog },
     );
 
@@ -672,7 +848,7 @@ describe("generateArtifact - database", () => {
   });
 
   it("rejects disabling when the service is stateless", () => {
-    const root = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const root = createLegacyServiceWorkspace("audit");
 
     expect(() =>
       planArtifact({ type: "database", name: "audit", removal: true, dryRun: true }, root),
@@ -901,20 +1077,20 @@ describe("generate command grammar", () => {
     const capture = createCapturedIo();
 
     const exitCode = await run({
-      argv: ["generate", "module", "invoice", "--service", "billing", "--no-database"],
+      argv: ["generate", "module", "invoice", "--service", "billing", "--db", "mongodb"],
       cwd: root,
       io: capture.io,
     });
 
     expect(exitCode).toBe(1);
-    expect(stderrText(capture)).toContain("--no-database is only valid when generating a service.");
+    expect(stderrText(capture)).toContain("--db is only valid when generating a service.");
     expect(existsSync(path.join(root, "apps/services/billing-service/src/modules/invoice"))).toBe(
       false,
     );
   });
 
   it("runs database and removal flows through the CLI", async () => {
-    const root = createServiceWorkspace({ name: "audit", hasDatabase: false });
+    const root = createLegacyServiceWorkspace("audit");
     const enableCapture = createCapturedIo();
 
     const enableExit = await run({

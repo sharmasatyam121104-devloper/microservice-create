@@ -25,6 +25,8 @@ export const registeredServiceSchema = z
     slug: serviceSlugSchema.optional(),
     hasDatabase: z.boolean(),
     databaseName: databaseNameSchema.optional(),
+    databaseProvider: z.enum(["mongodb", "prisma"]).optional(),
+    hasRedis: z.boolean().optional(),
     exposeInDev: z.boolean().optional(),
     generated: z.boolean().optional(),
   })

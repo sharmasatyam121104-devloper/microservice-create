@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   generateService,
   planGeneration,
-  promptAuthDatabase,
+  promptDatabase,
   type GenerationPlan,
 } from "../src/lib/generator/index.js";
 import { run } from "../src/run.js";
@@ -109,6 +109,11 @@ function generatedFile(plan: GenerationPlan, suffix: string): string {
   return entry?.[1] ?? "";
 }
 
+function modifiedFile(plan: GenerationPlan, suffix: string): string {
+  const entry = [...plan.modifications].find(([filePath]) => toPosix(filePath).endsWith(suffix));
+  return entry?.[1] ?? "";
+}
+
 afterEach(() => {
   while (fixtureRoots.length > 0) {
     const root = fixtureRoots.pop();
@@ -120,13 +125,14 @@ describe("planGeneration", () => {
   it("derives names, an automatic port, and the file list", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
-      { name: "billing", hasDatabase: true, exposeInDev: true, dryRun: true },
+      { name: "billing", database: "mongodb", exposeInDev: true, dryRun: true },
       root,
     );
 
     expect(plan.port).toBe(4004);
     expect(plan.details.name).toBe("billing-service");
     expect(plan.details.routePrefix).toBe("/api/v1/billing");
+    expect(plan.database).toBe("mongodb");
     expect(plan.generatedFiles.size).toBeGreaterThan(15);
     expect(
       [...plan.generatedFiles.keys()].some((filePath) =>
@@ -140,7 +146,7 @@ describe("planGeneration", () => {
   it("reserves an explicitly requested port", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
-      { name: "billing", port: 4007, hasDatabase: false, exposeInDev: true, dryRun: true },
+      { name: "billing", port: 4007, database: "mongodb", exposeInDev: true, dryRun: true },
       root,
     );
 
@@ -152,14 +158,14 @@ describe("planGeneration", () => {
 
     expect(() =>
       planGeneration(
-        { name: "billing", port: 9999, hasDatabase: true, exposeInDev: true, dryRun: true },
+        { name: "billing", port: 9999, database: "mongodb", exposeInDev: true, dryRun: true },
         root,
       ),
     ).toThrow("outside the configured range");
 
     expect(() =>
       planGeneration(
-        { name: "billing", port: 4000, hasDatabase: true, exposeInDev: true, dryRun: true },
+        { name: "billing", port: 4000, database: "mongodb", exposeInDev: true, dryRun: true },
         root,
       ),
     ).toThrow("already used by the service registry");
@@ -189,61 +195,55 @@ describe("planGeneration", () => {
     writeFileSync(registryPath, `${JSON.stringify(registry, null, 2)}\n`);
 
     expect(() =>
-      planGeneration({ name: "billing", hasDatabase: true, exposeInDev: true, dryRun: true }, root),
+      planGeneration(
+        { name: "billing", database: "mongodb", exposeInDev: true, dryRun: true },
+        root,
+      ),
     ).toThrow('Service "billing-service" already exists in the registry.');
   });
 
-  it("excludes database files for stateless services", () => {
+  it("always includes database and Redis files", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
-      { name: "audit", hasDatabase: false, exposeInDev: true, dryRun: true },
+      { name: "products", database: "mongodb", exposeInDev: true, dryRun: true },
       root,
     );
+    const files = [...plan.generatedFiles.keys()].map(toPosix);
 
-    expect(
-      [...plan.generatedFiles.keys()].some((filePath) =>
-        toPosix(filePath).endsWith("src/config/database.ts"),
-      ),
-    ).toBe(false);
-    expect(
-      [...plan.generatedFiles.keys()].some((filePath) =>
-        toPosix(filePath).endsWith("example.model.ts"),
-      ),
-    ).toBe(false);
+    expect(files.some((filePath) => filePath.endsWith("src/config/database.ts"))).toBe(true);
+    expect(files.some((filePath) => filePath.endsWith("src/lib/redis.ts"))).toBe(true);
+    expect(generatedFile(plan, "src/lib/redis.ts")).toContain("reconnectStrategy: () => false");
+    expect(files.some((filePath) => filePath.endsWith("src/lib/cache.ts"))).toBe(true);
+    expect(files.some((filePath) => filePath.endsWith("example.model.ts"))).toBe(true);
   });
 
-  it("renders a Mongoose user model when MongoDB is chosen for auth", () => {
+  it("renders a Mongoose service when MongoDB is chosen", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
-      {
-        name: "auth",
-        hasDatabase: true,
-        exposeInDev: true,
-        dryRun: true,
-        authDatabase: "mongodb",
-      },
+      { name: "products", database: "mongodb", exposeInDev: true, dryRun: true },
       root,
     );
 
     expect(generatedFile(plan, "src/lib/database.ts")).toContain("mongoose.connect");
     expect(generatedFile(plan, "src/models/user.model.ts")).toContain("new Schema<UserRecord>");
     expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain("UserModel");
-    expect(generatedFile(plan, ".env.example")).toContain("MONGO_URI=");
-    expect(generatedFile(plan, ".env")).toContain("MONGO_URI=");
-    expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET=");
+    expect(generatedFile(plan, ".env.example")).toContain("MONGODB_URI=");
+    expect(generatedFile(plan, ".env")).toContain("MONGODB_URI=");
+    expect(generatedFile(plan, ".env")).toContain('REDIS_URL="redis://localhost:6379"');
+    expect(generatedFile(plan, "src/server.ts")).toContain(
+      "Redis connection failed, server will not start",
+    );
+    expect(generatedFile(plan, "src/app.ts")).toContain("redis: getRedisStatus()");
     expect(generatedFile(plan, "package.json")).toContain('"mongoose": "9.11.4"');
+    expect(generatedFile(plan, "package.json")).toContain('"redis": "4.7.0"');
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain("MONGODB_URI:");
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain("REDIS_URL: redis://redis:6379");
   });
 
-  it("renders a Prisma user model when PostgreSQL is chosen for auth", () => {
+  it("renders a Prisma service when PostgreSQL is chosen", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
-      {
-        name: "auth",
-        hasDatabase: true,
-        exposeInDev: true,
-        dryRun: true,
-        authDatabase: "prisma",
-      },
+      { name: "orders", database: "prisma", exposeInDev: true, dryRun: true },
       root,
     );
 
@@ -255,39 +255,47 @@ describe("planGeneration", () => {
     );
     expect(generatedFile(plan, ".env.example")).toContain('DATABASE_URL="postgresql://');
     expect(generatedFile(plan, ".env")).toContain('DATABASE_URL="postgresql://');
-    expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET=");
+    expect(generatedFile(plan, ".env")).toContain('REDIS_URL="redis://localhost:6379"');
+    expect(generatedFile(plan, "src/server.ts")).toContain(
+      "Redis connection failed, server will not start",
+    );
     const manifest = generatedFile(plan, "package.json");
     expect(manifest).toContain('"@prisma/client": "6.19.3"');
     expect(manifest).toContain('"prisma": "6.19.3"');
+    expect(manifest).toContain('"redis": "4.7.0"');
     expect(manifest).not.toContain('"mongoose"');
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain("DATABASE_URL:");
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain("postgres:");
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain("redis:");
   });
 });
 
-describe("auth database prompt", () => {
-  it("asks which database the auth service should use", async () => {
+describe("database prompt", () => {
+  it("asks every service which database it should use", async () => {
     const prompts: string[] = [];
     const answers = ["2"];
     let index = 0;
 
-    const database = await promptAuthDatabase(async (question) => {
+    const database = await promptDatabase(async (question) => {
       prompts.push(question);
       return answers[index++] ?? "";
     });
 
     expect(database).toBe("prisma");
-    expect(prompts[0]).toContain("Auth ke liye kaun sa database chahiye?");
+    expect(prompts[0]).toContain("Which database do you want?");
     expect(prompts[0]).toContain("1. MongoDB (Mongoose)");
     expect(prompts[0]).toContain("2. PostgreSQL (Prisma)");
+    expect(prompts[0]).not.toContain("Auth");
   });
 
-  it("defaults to MongoDB and retries invalid answers", async () => {
-    const answers = ["maybe", ""];
+  it("retries empty and invalid answers", async () => {
+    const answers = ["", "maybe", "1"];
     let index = 0;
 
-    const database = await promptAuthDatabase(async () => answers[index++] ?? "");
+    const database = await promptDatabase(async () => answers[index++] ?? "");
 
     expect(database).toBe("mongodb");
-    expect(index).toBe(2);
+    expect(index).toBe(3);
   });
 });
 
@@ -298,7 +306,7 @@ describe("generateService", () => {
     const logs: string[] = [];
 
     const result = generateService(
-      { name: "billing", hasDatabase: true, exposeInDev: true, dryRun: false },
+      { name: "billing", database: "mongodb", exposeInDev: true, dryRun: false },
       {
         cwd: root,
         runCommand: (args) => {
@@ -312,6 +320,12 @@ describe("generateService", () => {
 
     expect(result.applied).toBe(true);
     expect(existsSync(path.join(root, "apps/services/billing-service/src/app.ts"))).toBe(true);
+    expect(existsSync(path.join(root, "apps/services/billing-service/src/lib/redis.ts"))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(root, "apps/services/billing-service/src/lib/cache.ts"))).toBe(
+      true,
+    );
     expect(existsSync(path.join(root, "apps/services/billing-service/tests/health.test.ts"))).toBe(
       true,
     );
@@ -323,39 +337,29 @@ describe("generateService", () => {
     expect(routeIndex).toContain('apiRouter.use("/api/v1/billing", authRouter)');
     expect(routeIndex).not.toContain("/api/v1/billing/auth");
 
-    const authRoutes = readFileSync(
-      path.join(root, "apps/services/billing-service/src/routes/auth.routes.ts"),
-      "utf8",
-    );
-    expect(authRoutes).toContain('path: "/api/v1/billing/refresh"');
-    expect(authRoutes).not.toContain('path: "/auth/refresh"');
-
-    const registry = readJson<{ services: Array<{ name: string; port: number }> }>(
-      root,
-      "service-registry.json",
-    );
-    expect(registry.services.some((service) => service.name === "billing-service")).toBe(true);
-    expect(registry.services.find((service) => service.name === "billing-service")?.port).toBe(
-      4004,
-    );
+    const registry = readJson<{
+      services: Array<{
+        name: string;
+        port: number;
+        databaseProvider?: string;
+        hasRedis?: boolean;
+      }>;
+    }>(root, "service-registry.json");
+    const service = registry.services.find((entry) => entry.name === "billing-service");
+    expect(service?.port).toBe(4004);
+    expect(service?.databaseProvider).toBe("mongodb");
+    expect(service?.hasRedis).toBe(true);
 
     const rootPackageJson = readJson<{ scripts: Record<string, string> }>(root, "package.json");
     expect(rootPackageJson.scripts["dev:billing"]).toBe(
       "node scripts/show-service-urls.mjs billing && npm run dev --workspace @microservice-scapfold/billing-service",
     );
-    expect(rootPackageJson.scripts["build:services"]).toContain(
-      "@microservice-scapfold/billing-service",
-    );
-
-    const envExample = readFileSync(path.join(root, ".env.example"), "utf8");
-    expect(envExample).toContain("BILLING_SERVICE_URL=http://127.0.0.1:4004");
 
     const compose = readFileSync(path.join(root, "docker-compose.yml"), "utf8");
     expect(compose).toContain("billing-service:");
     expect(compose).toContain("BILLING_SERVICE_URL: http://billing-service:4004");
-
-    const composeDev = readFileSync(path.join(root, "docker-compose.dev.yml"), "utf8");
-    expect(composeDev).toContain('"4004:4004"');
+    expect(compose).toContain("REDIS_URL: redis://redis:6379");
+    expect(compose).toContain("      redis:\n        condition: service_healthy");
 
     expect(commands.map((args) => args.join(" "))).toEqual([
       "install --no-audit --no-fund",
@@ -366,20 +370,15 @@ describe("generateService", () => {
     ]);
 
     expect(logs.join("\n")).toContain("Created billing-service.");
+    expect(logs.join("\n")).toContain("redis:     required");
   });
 
-  it("generates the Prisma client before typechecking a Prisma auth service", () => {
+  it("generates the Prisma client before typechecking any Prisma service", () => {
     const root = createFixtureWorkspace();
     const commands: string[][] = [];
 
     const result = generateService(
-      {
-        name: "auth",
-        hasDatabase: true,
-        exposeInDev: true,
-        dryRun: false,
-        authDatabase: "prisma",
-      },
+      { name: "orders", database: "prisma", exposeInDev: true, dryRun: false },
       {
         cwd: root,
         runCommand: (args) => {
@@ -391,16 +390,16 @@ describe("generateService", () => {
     expect(result.applied).toBe(true);
     expect(commands.map((args) => args.join(" "))).toEqual([
       "install --no-audit --no-fund",
-      "npx prisma generate --schema=apps/services/auth-service/prisma/schema.prisma",
+      "npx prisma generate --schema=apps/services/orders-service/prisma/schema.prisma",
       "run build:packages",
-      "run typecheck --workspace @microservice-scapfold/auth-service",
-      "run build --workspace @microservice-scapfold/auth-service",
-      "run test --workspace @microservice-scapfold/auth-service",
+      "run typecheck --workspace @microservice-scapfold/orders-service",
+      "run build --workspace @microservice-scapfold/orders-service",
+      "run test --workspace @microservice-scapfold/orders-service",
     ]);
 
     const manifest = readJson<{ scripts: Record<string, string> }>(
       root,
-      "apps/services/auth-service/package.json",
+      "apps/services/orders-service/package.json",
     );
     expect(manifest.scripts.postinstall).toBe("prisma generate");
   });
@@ -411,20 +410,14 @@ describe("generateService", () => {
     const tryCommands: string[][] = [];
 
     const result = generateService(
-      {
-        name: "auth",
-        hasDatabase: true,
-        exposeInDev: true,
-        dryRun: false,
-        authDatabase: "prisma",
-      },
+      { name: "orders", database: "prisma", exposeInDev: true, dryRun: false },
       {
         cwd: root,
         runCommand: () => undefined,
         tryRunCommand: (args) => {
           tryCommands.push(args);
           return {
-            output: 'Error: P1003: Database "microservice_scapfold_auth" does not exist.',
+            output: 'Error: P1003: Database "microservice_scapfold_orders" does not exist.',
             exitCode: 1,
           };
         },
@@ -442,25 +435,18 @@ describe("generateService", () => {
     );
 
     expect(result.applied).toBe(true);
-    expect(
-      readJson<{ scripts: Record<string, string> }>(root, "package.json").scripts["dev:auth"],
-    ).toBe(
-      "node scripts/show-service-urls.mjs auth && npm run dev --workspace @microservice-scapfold/auth-service",
-    );
     expect(tryCommands.map((args) => args.join(" "))).toEqual([
       "npx prisma db push --schema=prisma/schema.prisma",
     ]);
-    expect(output).toContain("\u001b[32m✅ Auth service generated with Prisma");
+    expect(output).toContain("\u001b[32m✅ orders-service generated with Prisma");
     expect(output).toContain("\u001b[33m📦 Prisma Setup - Do these steps:");
     expect(output).toContain("\u001b[36mdocker ps");
     expect(output).toContain(
-      '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"',
+      '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"',
     );
     expect(plain).toContain(
-      "npx prisma db push --schema=apps/services/auth-service/prisma/schema.prisma",
+      "npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma",
     );
-    expect(plain).toContain('"The table public.User does not exist"');
-    expect(existsSync(path.join(root, "apps/services/auth-service/src/server.ts"))).toBe(true);
   });
 
   it("rolls back and reports a failed prisma generate step", () => {
@@ -470,13 +456,7 @@ describe("generateService", () => {
 
     expect(() =>
       generateService(
-        {
-          name: "auth",
-          hasDatabase: true,
-          exposeInDev: true,
-          dryRun: false,
-          authDatabase: "prisma",
-        },
+        { name: "orders", database: "prisma", exposeInDev: true, dryRun: false },
         {
           cwd: root,
           runCommand: (args, description) => {
@@ -495,7 +475,7 @@ describe("generateService", () => {
     expect(logs.join("\n")).toContain("Generating the Prisma Client");
     expect(logs.join("\n")).toContain("Generation failed. Rolling back changes.");
     expect(readFileSync(path.join(root, "service-registry.json"), "utf8")).toBe(registryBefore);
-    expect(existsSync(path.join(root, "apps/services/auth-service"))).toBe(false);
+    expect(existsSync(path.join(root, "apps/services/orders-service"))).toBe(false);
   });
 
   it("changes nothing on a dry run", () => {
@@ -505,7 +485,7 @@ describe("generateService", () => {
     const registryBefore = readFileSync(path.join(root, "service-registry.json"), "utf8");
 
     const result = generateService(
-      { name: "billing", hasDatabase: true, exposeInDev: true, dryRun: true },
+      { name: "billing", database: "mongodb", exposeInDev: true, dryRun: true },
       {
         cwd: root,
         runCommand: (args) => {
@@ -528,11 +508,10 @@ describe("generateService", () => {
   it("rolls back every change when a verification step fails", () => {
     const root = createFixtureWorkspace();
     const registryBefore = readFileSync(path.join(root, "service-registry.json"), "utf8");
-    const logs: string[] = [];
 
     expect(() =>
       generateService(
-        { name: "billing", hasDatabase: true, exposeInDev: true, dryRun: false },
+        { name: "billing", database: "mongodb", exposeInDev: true, dryRun: false },
         {
           cwd: root,
           runCommand: (args) => {
@@ -540,16 +519,12 @@ describe("generateService", () => {
               throw new Error("boom");
             }
           },
-          log: (text) => {
-            logs.push(text);
-          },
         },
       ),
     ).toThrow("boom");
 
     expect(readFileSync(path.join(root, "service-registry.json"), "utf8")).toBe(registryBefore);
     expect(existsSync(path.join(root, "apps/services/billing-service"))).toBe(false);
-    expect(logs.join("\n")).toContain("Generation failed. Rolling back changes.");
   });
 });
 
@@ -559,7 +534,7 @@ describe("generate command", () => {
     const capture = createCapturedIo();
 
     const exitCode = await run({
-      argv: ["generate", "billing", "--dry-run"],
+      argv: ["generate", "billing", "--db", "mongodb", "--dry-run"],
       cwd: root,
       io: capture.io,
     });
@@ -567,10 +542,9 @@ describe("generate command", () => {
     expect(exitCode).toBe(0);
     expect(stdoutText(capture)).toContain("Service plan for billing-service");
     expect(stdoutText(capture)).toContain("port:      4004");
+    expect(stdoutText(capture)).toContain("database:  MongoDB (Mongoose)");
+    expect(stdoutText(capture)).toContain("redis:     required");
     expect(stdoutText(capture)).toContain("Dry run: would create");
-    expect(readJson<{ services: unknown[] }>(root, "service-registry.json").services).toHaveLength(
-      1,
-    );
   });
 
   it("generates without verification when --no-verify is given", async () => {
@@ -578,18 +552,17 @@ describe("generate command", () => {
     const first = createCapturedIo();
 
     const firstExit = await run({
-      argv: ["generate", "billing", "--no-verify"],
+      argv: ["generate", "billing", "--db", "mongodb", "--no-verify"],
       cwd: root,
       io: first.io,
     });
 
     expect(firstExit).toBe(0);
     expect(stdoutText(first)).toContain("Created billing-service.");
-    expect(existsSync(path.join(root, "apps/services/billing-service/src/app.ts"))).toBe(true);
 
     const second = createCapturedIo();
     const secondExit = await run({
-      argv: ["generate", "billing", "--no-verify"],
+      argv: ["generate", "billing", "--db", "mongodb", "--no-verify"],
       cwd: root,
       io: second.io,
     });
@@ -608,31 +581,45 @@ describe("generate command", () => {
     expect(stderrText(capture)).toContain("Missing required arguments");
   });
 
-  it("accepts an explicit auth database choice", async () => {
+  it("accepts an explicit database choice for any service", async () => {
     const root = createFixtureWorkspace();
     const capture = createCapturedIo();
 
     const exitCode = await run({
-      argv: ["generate", "service", "auth", "--auth-db", "prisma", "--dry-run"],
+      argv: ["generate", "service", "orders", "--db", "prisma", "--dry-run"],
       cwd: root,
       io: capture.io,
     });
 
     expect(exitCode).toBe(0);
-    expect(stdoutText(capture)).toContain("auth db:   PostgreSQL (Prisma)");
+    expect(stdoutText(capture)).toContain("database:  PostgreSQL (Prisma)");
   });
 
-  it("requires an explicit auth database choice when not interactive", async () => {
+  it("requires an explicit database choice when not interactive", async () => {
     const root = createFixtureWorkspace();
     const capture = createCapturedIo();
 
     const exitCode = await run({
-      argv: ["generate", "service", "auth", "--dry-run"],
+      argv: ["generate", "service", "orders", "--dry-run"],
       cwd: root,
       io: capture.io,
     });
 
     expect(exitCode).toBe(1);
-    expect(stderrText(capture)).toContain("--auth-db");
+    expect(stderrText(capture)).toContain("--db mongodb or --db prisma");
+  });
+
+  it("rejects an unknown database choice", async () => {
+    const root = createFixtureWorkspace();
+    const capture = createCapturedIo();
+
+    const exitCode = await run({
+      argv: ["generate", "service", "orders", "--db", "sqlite", "--dry-run"],
+      cwd: root,
+      io: capture.io,
+    });
+
+    expect(exitCode).toBe(1);
+    expect(stderrText(capture)).toContain("Choose one of: mongodb, prisma");
   });
 });

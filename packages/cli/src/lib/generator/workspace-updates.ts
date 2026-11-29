@@ -36,9 +36,32 @@ export function dockerfilePaths(paths: WorkspacePaths, registry: ServiceRegistry
 }
 
 function renderGeneratedServiceBlock(service: RegisteredService): string {
-  const databaseLines = service.hasDatabase
-    ? `    MONGODB_URI: mongodb://mongo:27017/${service.databaseName}\n  depends_on:\n    mongo:\n      condition: service_healthy\n`
-    : "";
+  const hasDatabase = service.hasDatabase === true;
+  const hasRedis = service.hasRedis === true;
+  const databaseName = service.databaseName ?? `microservice_scapfold_${service.name}`;
+  const environmentLines = [
+    "    <<: *common-environment",
+    `    PORT: "${service.port}"`,
+    ...(hasDatabase
+      ? [
+          service.databaseProvider === "prisma"
+            ? `    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public`
+            : `    MONGODB_URI: mongodb://mongo:27017/${databaseName}`,
+        ]
+      : []),
+    ...(hasRedis ? ["    REDIS_URL: redis://redis:6379"] : []),
+  ].join("\n");
+  const dependencyLines = [
+    ...(hasDatabase
+      ? [
+          `    ${service.databaseProvider === "prisma" ? "postgres" : "mongo"}:`,
+          "      condition: service_healthy",
+        ]
+      : []),
+    ...(hasRedis ? ["    redis:", "      condition: service_healthy"] : []),
+  ];
+  const dependsOnBlock =
+    dependencyLines.length > 0 ? `  depends_on:\n${dependencyLines.join("\n")}\n` : "";
 
   return `${service.name}:
   build:
@@ -46,9 +69,8 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
     dockerfile: ${service.directory}/Dockerfile
   restart: unless-stopped
   environment:
-    <<: *common-environment
-    PORT: "${service.port}"
-${databaseLines}  networks:
+${environmentLines}
+${dependsOnBlock}  networks:
     - backend
   healthcheck:
     test:

@@ -11,15 +11,18 @@ npm install
 npm run dev
 ```
 
-Generate the bundled auth template from inside the new project:
+Generate a service from inside the new project:
 
 ```bash
-npx microservice-create generate service auth
+npx microservice-create generate service orders --db prisma
+npx microservice-create generate service products --db mongodb
 ```
 
-The command asks `Auth ke liye kaun sa database chahiye?` and offers MongoDB (Mongoose) or PostgreSQL (Prisma). Use `--auth-db mongodb` or `--auth-db prisma` for non-interactive runs. MongoDB generation adds `MONGO_URI` to the service `.env` and a Mongoose `User` model; Prisma generation adds `prisma/schema.prisma`, `DATABASE_URL` in the service `.env`, and `@prisma/client`. `JWT_SECRET` remains in the root `.env` created by `create`.
+Every service must choose one database. Interactive runs ask `Which database do you want?` and offer MongoDB (Mongoose) or PostgreSQL (Prisma). Use `--db mongodb` or `--db prisma` for non-interactive runs. MongoDB generation adds `MONGODB_URI` to the service `.env` and a Mongoose `User` model; Prisma generation adds `prisma/schema.prisma`, `DATABASE_URL` in the service `.env`, and `@prisma/client`.
 
-It mounts `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, and `/api/v1/auth/logout` (through the gateway) and uses bcrypt plus JWT access/refresh cookies. `create` writes a root `.env` with a random `JWT_SECRET`; keep that value secret and replace it with a managed secret in production.
+Every service also gets compulsory Redis: the `redis` package, `src/lib/redis.ts`, `src/lib/cache.ts`, `REDIS_URL="redis://localhost:6379"`, a fatal startup gate, and a `redis` service in `docker-compose.yml`. The server connects the database first, then Redis; if Redis cannot connect it exits with `[ERROR] Redis connection failed, server will not start. Please run Redis on localhost:6379`. `GET /health` reports `database`, `redis`, and `status`.
+
+Generated services mount `/api/v1/<name>/register`, `/login`, `/refresh`, and `/logout` (through the gateway) and use bcrypt plus JWT access/refresh cookies. `create` writes a root `.env` with a random `JWT_SECRET`; keep that value secret and replace it with a managed secret in production.
 
 ## Commands
 

@@ -6,8 +6,9 @@ import { parseByteSize } from "@microservice-scapfold/config";
 import { createHttpLogger, createLogger, type Logger } from "@microservice-scapfold/logger";
 import { createBodySizeLimit, createRateLimiter } from "@microservice-scapfold/security";
 import type { HealthResponse } from "@microservice-scapfold/shared-types";
-{{#ifDatabase}}import { getDatabaseStatus, isDatabaseReady } from "./config/database.js";
-{{/ifDatabase}}import { env } from "./config/env.js";
+import { getDatabaseStatus, isDatabaseReady } from "./config/database.js";
+import { env } from "./config/env.js";
+import { getRedisStatus, isRedisReady } from "./lib/redis.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
@@ -45,36 +46,34 @@ export function createApp(): { app: express.Express; logger: Logger } {
   app.use(cookieParser());
 
   app.get("/health", (_request: Request, response: Response) => {
+    const database = getDatabaseStatus();
+    const redis = getRedisStatus();
     const health: HealthResponse = {
-      status: "ok",
+      status: database === "connected" && redis === "connected" ? "ok" : "degraded",
       service: env.serviceName,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
+      database,
+      redis,
     };
 
     response.status(200).json(health);
   });
 
   app.get("/ready", (_request: Request, response: Response) => {
-{{#ifDatabase}}    const databaseReady = isDatabaseReady();
+    const databaseReady = isDatabaseReady();
+    const redisReady = isRedisReady();
     const readiness: HealthResponse = {
-      status: databaseReady ? "ok" : "degraded",
+      status: databaseReady && redisReady ? "ok" : "degraded",
       service: env.serviceName,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       database: getDatabaseStatus(),
+      redis: getRedisStatus(),
     };
 
-    response.status(databaseReady ? 200 : 503).json(readiness);
-{{/ifDatabase}}{{#unlessDatabase}}    const readiness: HealthResponse = {
-      status: "ok",
-      service: env.serviceName,
-      uptimeSeconds: Math.floor(process.uptime()),
-      timestamp: new Date().toISOString(),
-    };
-
-    response.status(200).json(readiness);
-{{/unlessDatabase}}  });
+    response.status(databaseReady && redisReady ? 200 : 503).json(readiness);
+  });
 
   app.use(apiRouter);
   app.use(notFoundMiddleware);

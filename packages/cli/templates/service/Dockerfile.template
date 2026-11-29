@@ -5,7 +5,8 @@ WORKDIR /app
 
 FROM base AS dependencies
 COPY package.json package-lock.json ./
-# BEGIN WORKSPACE MANIFESTS
+{{#ifPrismaDependency}}COPY apps/services/{{serviceName}}/prisma/schema.prisma ./apps/services/{{serviceName}}/prisma/schema.prisma
+{{/ifPrismaDependency}}# BEGIN WORKSPACE MANIFESTS
 # END WORKSPACE MANIFESTS
 RUN npm ci
 
@@ -20,7 +21,8 @@ FROM base AS runtime
 ENV NODE_ENV=production
 ENV PORT={{port}}
 COPY package.json package-lock.json ./
-# BEGIN WORKSPACE MANIFESTS
+{{#ifPrismaDependency}}COPY apps/services/{{serviceName}}/prisma/schema.prisma ./apps/services/{{serviceName}}/prisma/schema.prisma
+{{/ifPrismaDependency}}# BEGIN WORKSPACE MANIFESTS
 # END WORKSPACE MANIFESTS
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/packages/shared-types/dist ./packages/shared-types/dist

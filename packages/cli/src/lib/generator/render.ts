@@ -1,24 +1,28 @@
-import type { AuthDatabase } from "./auth-database.js";
+import type { DatabaseProvider } from "./auth-database.js";
 import { toLowerCamelCase, toPascalCase, type ServiceNameDetails } from "./names.js";
 
 export type TemplateContext = Record<string, string | number | boolean>;
 
 export function renderTemplate(template: string, context: TemplateContext): string {
   let rendered = template;
-  const authDatabase =
-    context.authDatabase === "mongodb" || context.authDatabase === "prisma"
-      ? context.authDatabase
-      : undefined;
+  const database: DatabaseProvider | undefined =
+    context.database === "mongodb" || context.database === "prisma" ? context.database : undefined;
+  const isMongo = database === "mongodb";
+  const isPrisma = database === "prisma";
   const conditionals: Record<string, boolean> = {
-    ifDatabase: context.hasDatabase === true,
-    unlessDatabase: context.hasDatabase !== true,
-    ifMongoAuth: authDatabase === "mongodb",
-    unlessMongoAuth: authDatabase !== "mongodb",
-    ifPrismaAuth: authDatabase === "prisma",
-    unlessPrismaAuth: authDatabase !== "prisma",
-    unlessAuthDatabase: authDatabase === undefined,
-    ifMongodbDependency: context.hasDatabase === true && authDatabase !== "prisma",
-    ifPrismaDependency: authDatabase === "prisma",
+    ifDatabase: true,
+    unlessDatabase: false,
+    ifMongo: isMongo,
+    unlessMongo: !isMongo,
+    ifPrisma: isPrisma,
+    unlessPrisma: !isPrisma,
+    ifMongoAuth: isMongo,
+    unlessMongoAuth: !isMongo,
+    ifPrismaAuth: isPrisma,
+    unlessPrismaAuth: !isPrisma,
+    unlessAuthDatabase: database === undefined,
+    ifMongodbDependency: isMongo,
+    ifPrismaDependency: isPrisma,
   };
 
   for (const [name, enabled] of Object.entries(conditionals)) {
@@ -38,9 +42,8 @@ export function renderTemplate(template: string, context: TemplateContext): stri
 export function buildTemplateContext(
   details: ServiceNameDetails,
   port: number,
-  hasDatabase: boolean,
+  database: DatabaseProvider,
   exposeInDev: boolean,
-  authDatabase?: AuthDatabase,
 ): TemplateContext {
   return {
     serviceName: details.name,
@@ -52,9 +55,11 @@ export function buildTemplateContext(
     envKey: details.envKey,
     databaseName: details.databaseName,
     port,
-    hasDatabase,
+    database,
+    hasDatabase: true,
+    hasRedis: true,
+    redisUrl: "redis://localhost:6379",
     exposeInDev,
-    authDatabase: authDatabase ?? "",
     pascalName: toPascalCase(details.baseName),
     camelName: toLowerCamelCase(details.baseName),
   };
