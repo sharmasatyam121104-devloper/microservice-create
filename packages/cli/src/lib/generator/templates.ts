@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DatabaseVariant } from "./auth-database.js";
 
-export type TemplateRootName = "service" | "module" | "artifact";
+export type TemplateRootName = "service" | "service-auth" | "module" | "artifact";
 
 export interface TemplateFile {
   readonly root: TemplateRootName;
@@ -13,16 +13,12 @@ export interface TemplateFile {
   readonly moduleContext?: string;
 }
 
-export const serviceTemplateFiles: readonly TemplateFile[] = [
-  { root: "service", template: "package.json.template", output: "package.json" },
+const sharedServiceTemplateFiles: readonly TemplateFile[] = [
   { root: "service", template: "tsconfig.json.template", output: "tsconfig.json" },
-  { root: "service", template: ".env.example.template", output: ".env.example" },
   { root: "service", template: ".env.template", output: ".env" },
   { root: "service", template: "Dockerfile.template", output: "Dockerfile" },
-  { root: "service", template: "README.md.template", output: "README.md" },
   { root: "service", template: ".dockerignore.template", output: ".dockerignore" },
   { root: "service", template: "vitest.config.ts.template", output: "vitest.config.ts" },
-  { root: "service", template: "src/app.ts.template", output: "src/app.ts" },
   { root: "service", template: "src/server.ts.template", output: "src/server.ts" },
   { root: "service", template: "src/config/env.ts.template", output: "src/config/env.ts" },
   {
@@ -47,67 +43,11 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     template: "src/middleware/error.middleware.ts.template",
     output: "src/middleware/error.middleware.ts",
   },
-  { root: "service", template: "src/routes/index.ts.template", output: "src/routes/index.ts" },
-  {
-    root: "service",
-    template: "src/routes/auth.routes.ts.template",
-    output: "src/routes/auth.routes.ts",
-  },
-  {
-    root: "service",
-    template: "src/controllers/auth.controller.mongodb.ts.template",
-    output: "src/controllers/auth.controller.ts",
-    databaseVariants: ["mongodb"],
-  },
-  {
-    root: "service",
-    template: "src/controllers/auth.controller.prisma.ts.template",
-    output: "src/controllers/auth.controller.ts",
-    databaseVariants: ["prisma"],
-  },
-  {
-    root: "service",
-    template: "src/middleware/auth.middleware.ts.template",
-    output: "src/middleware/auth.middleware.ts",
-  },
-  {
-    root: "service",
-    template: "src/lib/jwt.ts.template",
-    output: "src/lib/jwt.ts",
-  },
-  {
-    root: "service",
-    template: "src/lib/database.mongodb.ts.template",
-    output: "src/lib/database.ts",
-    databaseVariants: ["mongodb"],
-  },
   {
     root: "service",
     template: "src/lib/database.prisma.ts.template",
     output: "src/lib/database.ts",
     databaseVariants: ["prisma"],
-  },
-  {
-    root: "service",
-    template: "src/models/user.model.ts.template",
-    output: "src/models/user.model.ts",
-    databaseVariants: ["mongodb"],
-  },
-  {
-    root: "service",
-    template: "prisma/schema.prisma.template",
-    output: "prisma/schema.prisma",
-    databaseVariants: ["prisma"],
-  },
-  {
-    root: "service",
-    template: "src/types/user.types.ts.template",
-    output: "src/types/user.types.ts",
-  },
-  {
-    root: "service",
-    template: "src/types/express.d.ts.template",
-    output: "src/types/express.d.ts",
   },
   {
     root: "module",
@@ -153,12 +93,123 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     moduleContext: "example",
   },
   { root: "service", template: "tests/health.test.ts.template", output: "tests/health.test.ts" },
+];
+
+function rebaseServiceRoot(
+  files: readonly TemplateFile[],
+  root: "service" | "service-auth",
+): readonly TemplateFile[] {
+  return files.map((file) => (file.root === "service" ? { ...file, root } : file));
+}
+
+export const serviceTemplateFiles: readonly TemplateFile[] = [
+  { root: "service", template: "package.json.template", output: "package.json" },
+  { root: "service", template: ".env.example.template", output: ".env.example" },
+  { root: "service", template: "README.md.template", output: "README.md" },
+  { root: "service", template: "src/app.ts.template", output: "src/app.ts" },
+  ...sharedServiceTemplateFiles,
+  {
+    root: "service",
+    template: "src/lib/database.mongodb.ts.template",
+    output: "src/lib/database.ts",
+    databaseVariants: ["mongodb"],
+  },
+  {
+    root: "service",
+    template: "src/routes/service.routes.ts.template",
+    output: "src/routes/service.routes.ts",
+  },
+  { root: "service", template: "src/routes/index.ts.template", output: "src/routes/index.ts" },
+  {
+    root: "service",
+    template: "src/types/express.d.ts.template",
+    output: "src/types/express.d.ts",
+  },
+  {
+    root: "service",
+    template: "prisma/schema.prisma.template",
+    output: "prisma/schema.prisma",
+    databaseVariants: ["prisma"],
+  },
   {
     root: "service",
     template: "tests/examples.test.ts.template",
     output: "tests/examples.test.ts",
   },
 ];
+
+export const authServiceTemplateFiles: readonly TemplateFile[] = [
+  { root: "service-auth", template: "package.json.template", output: "package.json" },
+  { root: "service-auth", template: ".env.example.template", output: ".env.example" },
+  { root: "service-auth", template: "README.md.template", output: "README.md" },
+  { root: "service-auth", template: "src/app.ts.template", output: "src/app.ts" },
+  ...rebaseServiceRoot(sharedServiceTemplateFiles, "service-auth"),
+  {
+    root: "service-auth",
+    template: "src/lib/database.mongodb.ts.template",
+    output: "src/lib/database.ts",
+    databaseVariants: ["mongodb"],
+  },
+  { root: "service-auth", template: "src/routes/index.ts.template", output: "src/routes/index.ts" },
+  {
+    root: "service-auth",
+    template: "src/routes/auth.routes.ts.template",
+    output: "src/routes/auth.routes.ts",
+  },
+  {
+    root: "service-auth",
+    template: "src/controllers/auth.controller.mongodb.ts.template",
+    output: "src/controllers/auth.controller.ts",
+    databaseVariants: ["mongodb"],
+  },
+  {
+    root: "service-auth",
+    template: "src/controllers/auth.controller.prisma.ts.template",
+    output: "src/controllers/auth.controller.ts",
+    databaseVariants: ["prisma"],
+  },
+  {
+    root: "service-auth",
+    template: "src/middleware/auth.middleware.ts.template",
+    output: "src/middleware/auth.middleware.ts",
+  },
+  {
+    root: "service-auth",
+    template: "src/lib/jwt.ts.template",
+    output: "src/lib/jwt.ts",
+  },
+  {
+    root: "service-auth",
+    template: "src/models/user.model.ts.template",
+    output: "src/models/user.model.ts",
+    databaseVariants: ["mongodb"],
+  },
+  {
+    root: "service-auth",
+    template: "prisma/schema.prisma.template",
+    output: "prisma/schema.prisma",
+    databaseVariants: ["prisma"],
+  },
+  {
+    root: "service-auth",
+    template: "src/types/user.types.ts.template",
+    output: "src/types/user.types.ts",
+  },
+  {
+    root: "service-auth",
+    template: "src/types/express.d.ts.template",
+    output: "src/types/express.d.ts",
+  },
+  {
+    root: "service-auth",
+    template: "tests/examples.test.ts.template",
+    output: "tests/examples.test.ts",
+  },
+];
+
+export function serviceTemplateFilesFor(auth: boolean): readonly TemplateFile[] {
+  return auth ? authServiceTemplateFiles : serviceTemplateFiles;
+}
 
 export function resolveTemplatesRoot(): string {
   const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));

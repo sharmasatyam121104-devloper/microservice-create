@@ -217,16 +217,29 @@ describe("planGeneration", () => {
     expect(files.some((filePath) => filePath.endsWith("example.model.ts"))).toBe(true);
   });
 
-  it("renders a Mongoose service when MongoDB is chosen", () => {
+  it("renders a normal Mongoose service without auth code", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
       { name: "products", database: "mongodb", exposeInDev: true, dryRun: true },
       root,
     );
 
+    expect(plan.auth).toBe(false);
     expect(generatedFile(plan, "src/lib/database.ts")).toContain("mongoose.connect");
-    expect(generatedFile(plan, "src/models/user.model.ts")).toContain("new Schema<UserRecord>");
-    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain("UserModel");
+    expect(generatedFile(plan, "src/routes/service.routes.ts")).toContain('serviceRouter.post("/"');
+    expect(generatedFile(plan, "src/routes/service.routes.ts")).toContain('serviceRouter.get("/"');
+    expect(generatedFile(plan, "src/routes/index.ts")).toContain(
+      'apiRouter.use("/api/v1/products", serviceRouter)',
+    );
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toBe("");
+    expect(generatedFile(plan, "src/routes/auth.routes.ts")).toBe("");
+    expect(generatedFile(plan, "src/lib/jwt.ts")).toBe("");
+    expect(generatedFile(plan, "src/middleware/auth.middleware.ts")).toBe("");
+    expect(generatedFile(plan, "src/models/user.model.ts")).toBe("");
+    expect(generatedFile(plan, "package.json")).not.toContain("jsonwebtoken");
+    expect(generatedFile(plan, "package.json")).not.toContain("bcrypt");
+    expect(generatedFile(plan, ".env.example")).not.toContain("JWT_SECRET");
+    expect(generatedFile(plan, ".env.example")).not.toContain("REFRESH_TOKEN");
     expect(generatedFile(plan, ".env.example")).toContain("MONGODB_URI=");
     expect(generatedFile(plan, ".env")).toContain("MONGODB_URI=");
     expect(generatedFile(plan, ".env")).toContain('REDIS_URL="redis://localhost:6379"');
@@ -240,19 +253,21 @@ describe("planGeneration", () => {
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("REDIS_URL: redis://redis:6379");
   });
 
-  it("renders a Prisma service when PostgreSQL is chosen", () => {
+  it("renders a normal Prisma service without auth code", () => {
     const root = createFixtureWorkspace();
     const plan = planGeneration(
       { name: "orders", database: "prisma", exposeInDev: true, dryRun: true },
       root,
     );
 
+    expect(plan.auth).toBe(false);
     expect(generatedFile(plan, "prisma/schema.prisma")).toContain('provider = "postgresql"');
-    expect(generatedFile(plan, "prisma/schema.prisma")).toContain("model User");
+    expect(generatedFile(plan, "prisma/schema.prisma")).toContain("model ExampleItem");
+    expect(generatedFile(plan, "prisma/schema.prisma")).not.toContain("password");
     expect(generatedFile(plan, "src/lib/database.ts")).toContain("new PrismaClient()");
-    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain(
-      "prisma.user.create",
-    );
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toBe("");
+    expect(generatedFile(plan, "package.json")).not.toContain("jsonwebtoken");
+    expect(generatedFile(plan, ".env.example")).not.toContain("JWT_SECRET");
     expect(generatedFile(plan, ".env.example")).toContain('DATABASE_URL="postgresql://');
     expect(generatedFile(plan, ".env")).toContain('DATABASE_URL="postgresql://');
     expect(generatedFile(plan, ".env")).toContain('REDIS_URL="redis://localhost:6379"');
@@ -267,6 +282,27 @@ describe("planGeneration", () => {
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("DATABASE_URL:");
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("postgres:");
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("redis:");
+  });
+
+  it("renders the auth template only for the auth service", () => {
+    const root = createFixtureWorkspace();
+    const plan = planGeneration(
+      { name: "auth", database: "mongodb", exposeInDev: true, dryRun: true },
+      root,
+    );
+
+    expect(plan.auth).toBe(true);
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain("registerUser");
+    expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toContain("loginUser");
+    expect(generatedFile(plan, "src/routes/auth.routes.ts")).toContain("/register");
+    expect(generatedFile(plan, "src/routes/auth.routes.ts")).toContain("/login");
+    expect(generatedFile(plan, "src/routes/auth.routes.ts")).toContain("/refresh");
+    expect(generatedFile(plan, "src/lib/jwt.ts")).toContain("generateTokenPair");
+    expect(generatedFile(plan, "src/middleware/auth.middleware.ts")).toContain("verifyAccessToken");
+    expect(generatedFile(plan, "src/models/user.model.ts")).toContain("new Schema<UserRecord>");
+    expect(generatedFile(plan, "src/routes/index.ts")).toContain("authRouter");
+    expect(generatedFile(plan, "package.json")).toContain('"jsonwebtoken": "9.0.3"');
+    expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET");
   });
 });
 
@@ -334,8 +370,9 @@ describe("generateService", () => {
       path.join(root, "apps/services/billing-service/src/routes/index.ts"),
       "utf8",
     );
-    expect(routeIndex).toContain('apiRouter.use("/api/v1/billing", authRouter)');
-    expect(routeIndex).not.toContain("/api/v1/billing/auth");
+    expect(routeIndex).toContain('apiRouter.use("/api/v1/billing", serviceRouter)');
+    expect(routeIndex).not.toContain("authRouter");
+    expect(existsSync(path.join(root, "apps/services/billing-service/src/lib/jwt.ts"))).toBe(false);
 
     const registry = readJson<{
       services: Array<{

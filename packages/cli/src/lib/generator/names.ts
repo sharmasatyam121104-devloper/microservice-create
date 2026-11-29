@@ -28,6 +28,11 @@ export function toUpperSnakeCase(value: string): string {
   return value.replaceAll("-", "_").toUpperCase();
 }
 
+export function isAuthServiceName(input: string): boolean {
+  const normalizedInput = input.trim().toLowerCase();
+  return normalizedInput === "auth" || normalizedInput === "auth-service";
+}
+
 export function serviceShortName(service: RegisteredService): string {
   return service.type === "gateway"
     ? "gateway"

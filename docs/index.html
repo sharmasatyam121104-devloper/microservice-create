@@ -256,11 +256,14 @@ npm run dev:all</code></pre>
                   <pre><code>npx microservice-create generate service products --db mongodb</code></pre>
                 </div>
                 <ul class="clean-list">
-                  <li>Uses <code>MONGODB_URI</code> and a Mongoose <code>User</code> model.</li>
+                  <li>Uses <code>MONGODB_URI</code> and Mongoose models.</li>
                   <li>
                     Installs <code>mongoose</code> and the compulsory <code>redis</code> package.
                   </li>
-                  <li>Routes: register, login, refresh, logout.</li>
+                  <li>
+                    Routes: health plus <code>GET/POST /api/v1/&lt;name&gt;</code>; auth routes only
+                    for <code>auth-service</code>.
+                  </li>
                 </ul>
               </div>
 

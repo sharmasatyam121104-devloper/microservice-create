@@ -1,0 +1,12 @@
+import { Router } from "express";
+import {
+  createExampleItem,
+  getExampleItemById,
+  listExampleItems,
+} from "../modules/example/example.controller.js";
+
+export const serviceRouter = Router();
+
+serviceRouter.post("/", createExampleItem);
+serviceRouter.get("/", listExampleItems);
+serviceRouter.get("/:id", getExampleItemById);

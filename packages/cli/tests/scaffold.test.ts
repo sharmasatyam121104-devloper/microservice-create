@@ -25,6 +25,7 @@ describe("collectScaffoldEntries", () => {
     expect(targets).toContain("scripts/generate-service.ts");
     expect(targets).toContain("packages/config/src/index.ts");
     expect(targets).toContain("packages/cli/templates/service/package.json.template");
+    expect(targets).toContain("packages/cli/templates/service-auth/package.json.template");
     expect(targets).toContain("apps/api-gateway/src/app.ts");
 
     expect(targets.some((target) => target.startsWith("apps/services/"))).toBe(false);

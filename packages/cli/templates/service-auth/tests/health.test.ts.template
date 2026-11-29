@@ -1,0 +1,26 @@
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+
+const { app } = createApp();
+
+describe("{{serviceName}} health", () => {
+  it("reports database and redis in the liveness response", async () => {
+    const response = await request(app).get("/health");
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBeDefined();
+    expect(response.body.database).toBeDefined();
+    expect(response.body.redis).toBeDefined();
+    expect(response.body.service).toBe("{{serviceName}}");
+  });
+
+  it("reports degraded readiness when dependencies are not connected", async () => {
+    const response = await request(app).get("/ready");
+
+    expect(response.status).toBe(503);
+    expect(response.body.status).toBe("degraded");
+    expect(response.body.database).toBe("disconnected");
+    expect(response.body.redis).toBe("disconnected");
+  });
+});

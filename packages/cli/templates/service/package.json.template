@@ -18,21 +18,15 @@
     "@microservice-scapfold/logger": "0.1.0",
     "@microservice-scapfold/security": "0.1.0",
     "@microservice-scapfold/shared-types": "0.1.0",
-    "bcrypt": "6.0.0",
-    "cookie-parser": "1.4.7",
     "cors": "2.8.6",
     "express": "5.3.0",
     "helmet": "8.3.0",
-    "jsonwebtoken": "9.0.3",
     "redis": "4.7.0",
 {{#ifPrismaDependency}}    "@prisma/client": "6.19.3",
 {{/ifPrismaDependency}}{{#ifMongodbDependency}}    "mongoose": "9.11.4",
 {{/ifMongodbDependency}}    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/bcrypt": "6.0.0",
-    "@types/cookie-parser": "1.4.10",
-    "@types/jsonwebtoken": "9.0.10"{{#ifPrismaDependency}},
-    "prisma": "6.19.3"{{/ifPrismaDependency}}
-  }
+{{#ifPrismaDependency}}    "prisma": "6.19.3"
+{{/ifPrismaDependency}}  }
 }

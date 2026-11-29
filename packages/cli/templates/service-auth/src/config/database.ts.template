@@ -1,0 +1,6 @@
+export {
+  connectToDatabase,
+  disconnectFromDatabase,
+  getDatabaseStatus,
+  isDatabaseReady,
+} from "../lib/database.js";

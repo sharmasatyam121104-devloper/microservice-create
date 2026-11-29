@@ -22,7 +22,7 @@ Every service must choose one database. Interactive runs ask `Which database do 
 
 Every service also gets compulsory Redis: the `redis` package, `src/lib/redis.ts`, `src/lib/cache.ts`, `REDIS_URL="redis://localhost:6379"`, a fatal startup gate, and a `redis` service in `docker-compose.yml`. The server connects the database first, then Redis; if Redis cannot connect it exits with `[ERROR] Redis connection failed, server will not start. Please run Redis on localhost:6379`. `GET /health` reports `database`, `redis`, and `status`.
 
-Generated services mount `/api/v1/<name>/register`, `/login`, `/refresh`, and `/logout` (through the gateway) and use bcrypt plus JWT access/refresh cookies. `create` writes a root `.env` with a random `JWT_SECRET`; keep that value secret and replace it with a managed secret in production.
+Normal services mount `GET /api/v1/<name>` and `POST /api/v1/<name>` with a small example module; they contain no auth code. Only `generate service auth` mounts `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout` (through the gateway) and uses bcrypt plus JWT access/refresh cookies. `create` writes a root `.env` with a random `JWT_SECRET`; keep that value secret and replace it with a managed secret in production.
 
 ## Commands
 

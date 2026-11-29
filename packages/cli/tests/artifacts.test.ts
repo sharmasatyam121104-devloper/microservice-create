@@ -341,7 +341,7 @@ describe("planArtifact - module", () => {
       'import { invoiceRouter } from "../modules/invoice/invoice.routes.js";',
     );
     expect(routes).toContain('apiRouter.use("/api/v1/billing/invoice", invoiceRouter);');
-    expect(routes).toContain("exampleRouter");
+    expect(routes).toContain("serviceRouter");
 
     expect(plan.verifySteps.map((step) => step.args.join(" "))).toEqual([
       "run typecheck --workspace @microservice-scapfold/billing-service",
@@ -493,7 +493,7 @@ describe("generateArtifact - module", () => {
 
     const routes = readServiceFile(root, "apps/services/billing-service/src/routes/index.ts");
     expect(routes).not.toContain("invoiceRouter");
-    expect(routes).toContain("exampleRouter");
+    expect(routes).toContain("serviceRouter");
     expect(logs.join("\n")).toContain('Removed module "invoice" in billing-service.');
     expect(logs.join("\n")).toContain("tests/invoice.test.ts");
   });

@@ -1,0 +1,58 @@
+import type { Logger } from "@microservice-scapfold/logger";
+import { createClient } from "redis";
+import { env } from "../config/env.js";
+
+export const redisClient = createClient({
+  url: env.REDIS_URL,
+  socket: {
+    connectTimeout: 2000,
+    reconnectStrategy: () => false,
+  },
+});
+
+let connected = false;
+
+export function getRedisStatus(): string {
+  return connected ? "connected" : "disconnected";
+}
+
+export function isRedisReady(): boolean {
+  return connected;
+}
+
+export async function connectToRedis(logger: Logger): Promise<void> {
+  if (connected && redisClient.isOpen) {
+    return;
+  }
+
+  redisClient.on("error", (error) => {
+    logger.error({ err: error }, "Redis connection error");
+  });
+
+  try {
+    await redisClient.connect();
+    connected = true;
+    logger.info({ url: env.REDIS_URL }, "Connected to Redis");
+  } catch (error) {
+    connected = false;
+    logger.error({ err: error, url: env.REDIS_URL }, "Redis connection failed");
+    throw new Error("Could not connect to Redis.", { cause: error });
+  }
+}
+
+export async function disconnectFromRedis(logger: Logger): Promise<void> {
+  if (!connected && !redisClient.isOpen) {
+    return;
+  }
+
+  try {
+    if (redisClient.isOpen) {
+      await redisClient.quit();
+    }
+
+    connected = false;
+    logger.info("Disconnected from Redis");
+  } catch (error) {
+    logger.error({ err: error }, "Redis disconnection failed");
+  }
+}

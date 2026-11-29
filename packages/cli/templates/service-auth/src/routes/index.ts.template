@@ -1,0 +1,8 @@
+import { Router } from "express";
+import { exampleRouter } from "../modules/example/example.routes.js";
+import { authRouter } from "./auth.routes.js";
+
+export const apiRouter = Router();
+
+apiRouter.use("{{routePrefix}}", exampleRouter);
+apiRouter.use("{{routePrefix}}", authRouter);

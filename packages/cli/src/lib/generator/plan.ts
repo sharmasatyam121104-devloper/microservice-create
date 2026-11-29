@@ -8,14 +8,14 @@ import {
   type ServiceRegistry,
 } from "@microservice-scapfold/config";
 import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
-import { normalizeServiceName, type ServiceNameDetails } from "./names.js";
+import { isAuthServiceName, normalizeServiceName, type ServiceNameDetails } from "./names.js";
 import {
   buildModuleContext,
   buildTemplateContext,
   renderTemplate,
   replaceMarkedBlocks,
 } from "./render.js";
-import { resolveTemplateRoot, serviceTemplateFiles } from "./templates.js";
+import { resolveTemplateRoot, serviceTemplateFilesFor } from "./templates.js";
 import {
   dockerfilePaths,
   readRootPackageJson,
@@ -41,6 +41,7 @@ export interface GenerationPlan {
   readonly port: number;
   readonly database: DatabaseProvider;
   readonly exposeInDev: boolean;
+  readonly auth: boolean;
   readonly serviceDirectory: string;
   readonly registry: ServiceRegistry;
   readonly generatedFiles: ReadonlyMap<string, string>;
@@ -132,6 +133,7 @@ function selectedPort(registry: ServiceRegistry, requestedPort: number | undefin
 export function planGeneration(input: GenerateServiceInput, cwd: string): GenerationPlan {
   const paths = resolveWorkspacePaths(cwd);
   const details = normalizeServiceName(input.name);
+  const auth = isAuthServiceName(input.name);
   const registry = loadRegistry(paths.registryPath);
 
   if (registry.services.some((service) => service.name === details.name)) {
@@ -195,7 +197,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
   const generatedFiles = new Map<string, string>();
   const manifestLines = workspaceManifestLines(paths, updatedRegistry).join("\n");
 
-  for (const file of serviceTemplateFiles) {
+  for (const file of serviceTemplateFilesFor(auth)) {
     if (file.databaseVariants !== undefined && !file.databaseVariants.includes(databaseVariant)) {
       continue;
     }
@@ -254,6 +256,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     port,
     database: input.database,
     exposeInDev: input.exposeInDev,
+    auth,
     serviceDirectory,
     registry: updatedRegistry,
     generatedFiles,

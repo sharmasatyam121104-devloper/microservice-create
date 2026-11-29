@@ -1,0 +1,27 @@
+import { isRedisReady, redisClient } from "./redis.js";
+
+export async function getCache<T>(key: string): Promise<T | undefined> {
+  if (!isRedisReady()) {
+    return undefined;
+  }
+
+  const value = await redisClient.get(key);
+
+  if (value === null) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function setCache<T>(key: string, value: T, ttlSeconds = 60): Promise<void> {
+  if (!isRedisReady()) {
+    return;
+  }
+
+  await redisClient.set(key, JSON.stringify(value), { EX: ttlSeconds });
+}
