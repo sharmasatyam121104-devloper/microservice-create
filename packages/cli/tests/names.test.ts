@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeServiceName,
   serviceShortName,
+  toEntityName,
   toLowerCamelCase,
   toPascalCase,
   toUpperSnakeCase,
@@ -42,6 +43,12 @@ describe("case helpers", () => {
     expect(toPascalCase("my-billing")).toBe("MyBilling");
     expect(toLowerCamelCase("my-billing")).toBe("myBilling");
     expect(toUpperSnakeCase("my-billing")).toBe("MY_BILLING");
+  });
+
+  it("derives a singular entity name from a service name", () => {
+    expect(toEntityName("products")).toBe("product");
+    expect(toEntityName("billing")).toBe("billing");
+    expect(toEntityName("categories")).toBe("category");
   });
 });
 

@@ -49,6 +49,10 @@ const sharedServiceTemplateFiles: readonly TemplateFile[] = [
     output: "src/lib/database.ts",
     databaseVariants: ["prisma"],
   },
+  { root: "service", template: "tests/health.test.ts.template", output: "tests/health.test.ts" },
+];
+
+const moduleTemplateFiles: readonly TemplateFile[] = [
   {
     root: "module",
     template: "types.ts.template",
@@ -92,7 +96,6 @@ const sharedServiceTemplateFiles: readonly TemplateFile[] = [
     databaseOnly: true,
     moduleContext: "example",
   },
-  { root: "service", template: "tests/health.test.ts.template", output: "tests/health.test.ts" },
 ];
 
 function rebaseServiceRoot(
@@ -117,7 +120,23 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
   {
     root: "service",
     template: "src/routes/service.routes.ts.template",
-    output: "src/routes/service.routes.ts",
+    output: "src/routes/{{entityName}}.routes.ts",
+  },
+  {
+    root: "service",
+    template: "src/controllers/service.controller.ts.template",
+    output: "src/controllers/{{entityName}}.controller.ts",
+  },
+  {
+    root: "service",
+    template: "src/services/service.service.ts.template",
+    output: "src/services/{{entityName}}.service.ts",
+  },
+  {
+    root: "service",
+    template: "src/models/service.model.ts.template",
+    output: "src/models/{{entityName}}.model.ts",
+    databaseVariants: ["mongodb"],
   },
   { root: "service", template: "src/routes/index.ts.template", output: "src/routes/index.ts" },
   {
@@ -131,11 +150,6 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     output: "prisma/schema.prisma",
     databaseVariants: ["prisma"],
   },
-  {
-    root: "service",
-    template: "tests/examples.test.ts.template",
-    output: "tests/examples.test.ts",
-  },
 ];
 
 export const authServiceTemplateFiles: readonly TemplateFile[] = [
@@ -144,6 +158,7 @@ export const authServiceTemplateFiles: readonly TemplateFile[] = [
   { root: "service-auth", template: "README.md.template", output: "README.md" },
   { root: "service-auth", template: "src/app.ts.template", output: "src/app.ts" },
   ...rebaseServiceRoot(sharedServiceTemplateFiles, "service-auth"),
+  ...moduleTemplateFiles,
   {
     root: "service-auth",
     template: "src/lib/database.mongodb.ts.template",

@@ -206,11 +206,11 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
       path.join(resolveTemplateRoot(file.root), file.template),
       "utf8",
     );
-    const outputPath = path.join(serviceDirectory, file.output);
     const renderContext =
       file.moduleContext !== undefined
         ? { ...context, ...buildModuleContext(file.moduleContext) }
         : context;
+    const outputPath = path.join(serviceDirectory, renderTemplate(file.output, renderContext));
     let renderedTemplate = renderTemplate(templateSource, renderContext);
 
     if (file.output === "Dockerfile") {

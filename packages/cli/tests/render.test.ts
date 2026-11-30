@@ -64,6 +64,9 @@ describe("buildTemplateContext", () => {
 
     expect(context.pascalName).toBe("MyBilling");
     expect(context.camelName).toBe("myBilling");
+    expect(context.entityName).toBe("my-billing");
+    expect(context.entityPascal).toBe("MyBilling");
+    expect(context.entityRouter).toBe("myBillingRouter");
     expect(context.port).toBe(4006);
     expect(context.database).toBe("mongodb");
     expect(context.hasRedis).toBe(true);

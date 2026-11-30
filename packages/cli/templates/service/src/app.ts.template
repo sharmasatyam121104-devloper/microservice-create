@@ -12,6 +12,7 @@ import { errorMiddleware } from "./middleware/error.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
 import { apiRouter } from "./routes/index.js";
+import {{entityRouter}} from "./routes/{{entityName}}.routes.js";
 
 export function createApp(): { app: express.Express; logger: Logger } {
   const logger = createLogger({
@@ -73,6 +74,7 @@ export function createApp(): { app: express.Express; logger: Logger } {
     response.status(databaseReady && redisReady ? 200 : 503).json(readiness);
   });
 
+  app.use("{{routePrefix}}", {{entityRouter}});
   app.use(apiRouter);
   app.use(notFoundMiddleware);
   app.use(errorMiddleware(logger));

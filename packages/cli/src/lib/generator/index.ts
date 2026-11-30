@@ -31,7 +31,12 @@ export {
   promptDatabase,
 } from "./auth-database.js";
 export type { GenerateServiceInput, GenerationPlan } from "./plan.js";
-export { isAuthServiceName, normalizeServiceName, serviceShortName } from "./names.js";
+export {
+  isAuthServiceName,
+  normalizeServiceName,
+  serviceShortName,
+  toEntityName,
+} from "./names.js";
 export type { ServiceNameDetails } from "./names.js";
 export { loadRegistry, planGeneration, resolveWorkspacePaths } from "./plan.js";
 export { buildModuleContext, renderTemplate, replaceMarkedBlocks } from "./render.js";

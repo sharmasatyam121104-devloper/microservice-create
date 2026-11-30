@@ -1,5 +1,5 @@
 import type { DatabaseProvider } from "./auth-database.js";
-import { toLowerCamelCase, toPascalCase, type ServiceNameDetails } from "./names.js";
+import { toEntityName, toLowerCamelCase, toPascalCase, type ServiceNameDetails } from "./names.js";
 
 export type TemplateContext = Record<string, string | number | boolean>;
 
@@ -45,6 +45,9 @@ export function buildTemplateContext(
   database: DatabaseProvider,
   exposeInDev: boolean,
 ): TemplateContext {
+  const entityName = toEntityName(details.baseName);
+  const entityCamel = toLowerCamelCase(entityName);
+
   return {
     serviceName: details.name,
     slug: details.slug,
@@ -62,6 +65,10 @@ export function buildTemplateContext(
     exposeInDev,
     pascalName: toPascalCase(details.baseName),
     camelName: toLowerCamelCase(details.baseName),
+    entityName,
+    entityCamel,
+    entityPascal: toPascalCase(entityName),
+    entityRouter: `${entityCamel}Router`,
   };
 }
 

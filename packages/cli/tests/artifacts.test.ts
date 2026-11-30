@@ -341,7 +341,7 @@ describe("planArtifact - module", () => {
       'import { invoiceRouter } from "../modules/invoice/invoice.routes.js";',
     );
     expect(routes).toContain('apiRouter.use("/api/v1/billing/invoice", invoiceRouter);');
-    expect(routes).toContain("serviceRouter");
+    expect(routes).toContain("apiRouter");
 
     expect(plan.verifySteps.map((step) => step.args.join(" "))).toEqual([
       "run typecheck --workspace @microservice-scapfold/billing-service",
@@ -364,6 +364,11 @@ describe("planArtifact - module", () => {
 
   it("requires --service and validates names", () => {
     const root = createServiceWorkspace();
+
+    generateArtifact(
+      { type: "module", name: "example", service: "billing", removal: false, dryRun: false },
+      { cwd: root, runCommand: noopRunner, log: noopLog },
+    );
 
     expect(() =>
       planArtifact({ type: "module", name: "invoice", removal: false, dryRun: true }, root),
@@ -493,7 +498,7 @@ describe("generateArtifact - module", () => {
 
     const routes = readServiceFile(root, "apps/services/billing-service/src/routes/index.ts");
     expect(routes).not.toContain("invoiceRouter");
-    expect(routes).toContain("serviceRouter");
+    expect(routes).toContain("apiRouter");
     expect(logs.join("\n")).toContain('Removed module "invoice" in billing-service.');
     expect(logs.join("\n")).toContain("tests/invoice.test.ts");
   });
@@ -551,6 +556,12 @@ describe("generateArtifact - components", () => {
 
   it("supports removing and regenerating a module validator", () => {
     const root = createServiceWorkspace();
+
+    generateArtifact(
+      { type: "module", name: "example", service: "billing", removal: false, dryRun: false },
+      { cwd: root, runCommand: noopRunner, log: noopLog },
+    );
+
     const schemaPath = path.join(
       root,
       "apps/services/billing-service/src/modules/example/example.schema.ts",
@@ -572,6 +583,11 @@ describe("generateArtifact - components", () => {
 
   it("rejects component generation when the target file already exists", () => {
     const root = createServiceWorkspace();
+
+    generateArtifact(
+      { type: "module", name: "example", service: "billing", removal: false, dryRun: false },
+      { cwd: root, runCommand: noopRunner, log: noopLog },
+    );
 
     expect(() =>
       planArtifact(

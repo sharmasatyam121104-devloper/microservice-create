@@ -28,6 +28,24 @@ export function toUpperSnakeCase(value: string): string {
   return value.replaceAll("-", "_").toUpperCase();
 }
 
+export function toEntityName(value: string): string {
+  const normalized = value.trim().toLowerCase();
+
+  if (normalized.endsWith("ies") && normalized.length > 3) {
+    return `${normalized.slice(0, -3)}y`;
+  }
+
+  if (/(ss|sh|ch|x)es$/.test(normalized)) {
+    return normalized.slice(0, -2);
+  }
+
+  if (normalized.endsWith("s") && !/(ss|us|is)$/.test(normalized) && normalized.length > 1) {
+    return normalized.slice(0, -1);
+  }
+
+  return normalized;
+}
+
 export function isAuthServiceName(input: string): boolean {
   const normalizedInput = input.trim().toLowerCase();
   return normalizedInput === "auth" || normalizedInput === "auth-service";

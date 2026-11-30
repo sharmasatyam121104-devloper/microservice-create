@@ -1,0 +1,4 @@
+import type { Request, Response } from "express";
+
+// User yaha apna logic likhega
+// Example: export async function get{{entityPascal}}s(req: Request, res: Response) {}

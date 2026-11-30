@@ -1,12 +1,5 @@
 import { Router } from "express";
-import {
-  createExampleItem,
-  getExampleItemById,
-  listExampleItems,
-} from "../modules/example/example.controller.js";
 
-export const serviceRouter = Router();
+const {{entityRouter}} = Router();
 
-serviceRouter.post("/", createExampleItem);
-serviceRouter.get("/", listExampleItems);
-serviceRouter.get("/:id", getExampleItemById);
+export default {{entityRouter}};

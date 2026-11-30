@@ -1,6 +1,3 @@
 import { Router } from "express";
-import { serviceRouter } from "./service.routes.js";
 
 export const apiRouter = Router();
-
-apiRouter.use("{{routePrefix}}", serviceRouter);

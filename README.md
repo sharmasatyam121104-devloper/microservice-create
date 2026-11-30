@@ -37,7 +37,7 @@ npx microservice-create generate service orders --db prisma
 npx microservice-create generate service auth --db prisma
 ```
 
-MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Normal services get `GET /health`, `GET /api/v1/<name>`, `POST /api/v1/<name>`, and DB/Redis/cache helpers only; they contain no auth code. Only `generate service auth` uses the auth template with bcrypt, JWT access/refresh tokens, httpOnly cookies, and `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout`. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
+MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Normal services ship an empty router, controller, service, and model starter (Mongoose only) for you to fill in; they get `GET /health`, `GET /ready`, DB/Redis/cache helpers, and no auth code. Only `generate service auth` uses the auth template with bcrypt, JWT access/refresh tokens, httpOnly cookies, and `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout`. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
 
 Redis is compulsory. Each service installs `redis`, creates `src/lib/redis.ts` and `src/lib/cache.ts`, writes `REDIS_URL="redis://localhost:6379"`, connects the database first and Redis second, and refuses to start if Redis is unavailable:
 

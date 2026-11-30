@@ -214,7 +214,7 @@ describe("planGeneration", () => {
     expect(files.some((filePath) => filePath.endsWith("src/lib/redis.ts"))).toBe(true);
     expect(generatedFile(plan, "src/lib/redis.ts")).toContain("reconnectStrategy: () => false");
     expect(files.some((filePath) => filePath.endsWith("src/lib/cache.ts"))).toBe(true);
-    expect(files.some((filePath) => filePath.endsWith("example.model.ts"))).toBe(true);
+    expect(files.some((filePath) => filePath.endsWith("product.model.ts"))).toBe(true);
   });
 
   it("renders a normal Mongoose service without auth code", () => {
@@ -226,11 +226,32 @@ describe("planGeneration", () => {
 
     expect(plan.auth).toBe(false);
     expect(generatedFile(plan, "src/lib/database.ts")).toContain("mongoose.connect");
-    expect(generatedFile(plan, "src/routes/service.routes.ts")).toContain('serviceRouter.post("/"');
-    expect(generatedFile(plan, "src/routes/service.routes.ts")).toContain('serviceRouter.get("/"');
-    expect(generatedFile(plan, "src/routes/index.ts")).toContain(
-      'apiRouter.use("/api/v1/products", serviceRouter)',
+
+    const routes = generatedFile(plan, "src/routes/product.routes.ts");
+    expect(routes).toContain('import { Router } from "express";');
+    expect(routes).toContain("const productRouter = Router();");
+    expect(routes).toContain("export default productRouter;");
+    expect(routes).not.toContain(".get(");
+    expect(routes).not.toContain(".post(");
+    expect(routes).not.toContain("controller");
+
+    expect(generatedFile(plan, "src/controllers/product.controller.ts")).toContain(
+      'import type { Request, Response } from "express";',
     );
+    expect(generatedFile(plan, "src/services/product.service.ts")).toContain(
+      "User yaha DB wala logic likhega",
+    );
+    expect(generatedFile(plan, "src/models/product.model.ts")).toContain(
+      'mongoose.model("Product", productSchema)',
+    );
+    expect(generatedFile(plan, "src/app.ts")).toContain(
+      'app.use("/api/v1/products", productRouter);',
+    );
+    expect(generatedFile(plan, "src/routes/index.ts")).toContain(
+      "export const apiRouter = Router();",
+    );
+    expect(generatedFile(plan, "src/routes/index.ts")).not.toContain("productRouter");
+    expect(generatedFile(plan, "src/modules/example/example.routes.ts")).toBe("");
     expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toBe("");
     expect(generatedFile(plan, "src/routes/auth.routes.ts")).toBe("");
     expect(generatedFile(plan, "src/lib/jwt.ts")).toBe("");
@@ -262,8 +283,9 @@ describe("planGeneration", () => {
 
     expect(plan.auth).toBe(false);
     expect(generatedFile(plan, "prisma/schema.prisma")).toContain('provider = "postgresql"');
-    expect(generatedFile(plan, "prisma/schema.prisma")).toContain("model ExampleItem");
+    expect(generatedFile(plan, "prisma/schema.prisma")).toContain("model Order {");
     expect(generatedFile(plan, "prisma/schema.prisma")).not.toContain("password");
+    expect(generatedFile(plan, "src/models/order.model.ts")).toBe("");
     expect(generatedFile(plan, "src/lib/database.ts")).toContain("new PrismaClient()");
     expect(generatedFile(plan, "src/controllers/auth.controller.ts")).toBe("");
     expect(generatedFile(plan, "package.json")).not.toContain("jsonwebtoken");
@@ -370,7 +392,12 @@ describe("generateService", () => {
       path.join(root, "apps/services/billing-service/src/routes/index.ts"),
       "utf8",
     );
-    expect(routeIndex).toContain('apiRouter.use("/api/v1/billing", serviceRouter)');
+    const appSource = readFileSync(
+      path.join(root, "apps/services/billing-service/src/app.ts"),
+      "utf8",
+    );
+    expect(appSource).toContain('app.use("/api/v1/billing", billingRouter);');
+    expect(routeIndex).toContain("export const apiRouter = Router();");
     expect(routeIndex).not.toContain("authRouter");
     expect(existsSync(path.join(root, "apps/services/billing-service/src/lib/jwt.ts"))).toBe(false);
 
