@@ -741,7 +741,9 @@ describe("generateArtifact - database", () => {
     expect(audit?.databaseName).toBe("microservice_scapfold_audit");
 
     const compose = readServiceFile(root, "docker-compose.yml");
-    expect(compose).toContain("MONGODB_URI: mongodb://mongo:27017/microservice_scapfold_audit");
+    expect(compose).toContain(
+      "MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/microservice_scapfold_audit}",
+    );
     expect(compose).toContain("condition: service_healthy");
   });
 

@@ -271,7 +271,9 @@ describe("planGeneration", () => {
     expect(generatedFile(plan, "package.json")).toContain('"mongoose": "9.11.4"');
     expect(generatedFile(plan, "package.json")).toContain('"redis": "4.7.0"');
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("MONGODB_URI:");
-    expect(modifiedFile(plan, "docker-compose.yml")).toContain("REDIS_URL: redis://redis:6379");
+    expect(modifiedFile(plan, "docker-compose.yml")).toContain(
+      "REDIS_URL: ${REDIS_URL:-redis://redis:6379}",
+    );
   });
 
   it("renders a normal Prisma service without auth code", () => {
@@ -422,7 +424,7 @@ describe("generateService", () => {
     const compose = readFileSync(path.join(root, "docker-compose.yml"), "utf8");
     expect(compose).toContain("billing-service:");
     expect(compose).toContain("BILLING_SERVICE_URL: http://billing-service:4004");
-    expect(compose).toContain("REDIS_URL: redis://redis:6379");
+    expect(compose).toContain("REDIS_URL: ${REDIS_URL:-redis://redis:6379}");
     expect(compose).toContain("      redis:\n        condition: service_healthy");
 
     expect(commands.map((args) => args.join(" "))).toEqual([

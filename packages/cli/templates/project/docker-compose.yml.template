@@ -4,7 +4,9 @@ x-common-environment: &common-environment
   NODE_ENV: production
   LOG_LEVEL: info
   LOG_TO_FILE: "false"
-  REDIS_URL: redis://redis:6379
+  # Managed Redis in production: set REDIS_URL in the root .env.
+  # When unset, Compose falls back to the bundled redis service for local development.
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
 
 services:
   mongo:

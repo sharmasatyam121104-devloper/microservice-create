@@ -303,11 +303,39 @@ npm run dev:all</code></pre>
                 <code>status</code>.
               </li>
               <li>
-                <code>docker-compose.yml</code> includes <code>redis:7</code> on
-                <code>6379:6379</code>.
+                <code>docker-compose.yml</code> reads <code>REDIS_URL</code> from the root
+                <code>.env</code> and falls back to the bundled <code>redis:7</code> on
+                <code>6379:6379</code> for local development.
               </li>
               <li>No warning-only mode: Redis failure is fatal.</li>
             </ul>
+
+            <h3 class="subhead">Local vs production connections</h3>
+            <p>
+              Run <code>npm run dev:all</code> on your machine and the services use
+              <code>localhost</code>: <code>mongodb://127.0.0.1:27017/...</code>,
+              <code>redis://localhost:6379</code>, and a local Postgres URL. That is for
+              development only.
+            </p>
+            <p>
+              Inside a Docker container, <code>localhost</code> means the container itself. In
+              production, point <code>MONGODB_URI</code>, <code>DATABASE_URL</code>, and
+              <code>REDIS_URL</code> at managed services such as MongoDB Atlas, Neon, and Upstash.
+              Docker Compose reads them from the root <code>.env</code>; for a single container,
+              pass them with <code>docker run -e</code>.
+            </p>
+            <div class="code">
+              <button class="copy-btn" type="button">Copy</button>
+              <pre><code># MongoDB Atlas + Upstash Redis
+docker run -e MONGODB_URI="mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority" \
+  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" \
+  -p 4001:4001 products-service:latest
+
+# Prisma + Neon
+docker run -e DATABASE_URL="postgresql://user:pass@ep-example.neon.tech/app?sslmode=require" \
+  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" \
+  -p 4002:4002 orders-service:latest</code></pre>
+            </div>
 
             <h3 class="subhead">Prisma setup checklist</h3>
             <p>

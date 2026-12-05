@@ -27,6 +27,10 @@
 {{/ifMongodbDependency}}    "zod": "4.6.7"
   },
   "devDependencies": {
-{{#ifPrismaDependency}}    "prisma": "6.19.3"
-{{/ifPrismaDependency}}  }
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"{{#ifPrismaDependency}},
+    "prisma": "6.19.3"{{/ifPrismaDependency}}
+  }
 }

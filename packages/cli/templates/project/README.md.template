@@ -22,6 +22,40 @@ On Linux or macOS, use `cp .env.example .env` instead of `Copy-Item`.
 
 Open the gateway health endpoint at `http://localhost:4000/health`.
 
+## Databases and Redis
+
+During development (`npm run dev:all`) the services use `localhost`:
+
+```
+mongodb://127.0.0.1:27017/microservice_scapfold
+postgresql://postgres:postgres@localhost:5432/microservice_scapfold?schema=public
+redis://localhost:6379
+```
+
+In production, MongoDB, PostgreSQL, and Redis usually run as managed services
+(MongoDB Atlas, Neon, Upstash). Inside a container `localhost` points at the
+container itself, so a `localhost` URL will not work there. Pass the real URLs
+through the environment. Docker Compose reads them from the root `.env`:
+
+```
+MONGODB_URI=mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority
+DATABASE_URL=postgresql://user:pass@ep-example.neon.tech/app?sslmode=require
+REDIS_URL=rediss://default:pass@example.upstash.io:6379
+```
+
+Or pass them directly with `docker run -e`:
+
+```powershell
+docker run -e MONGODB_URI="mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority" `
+  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" `
+  -p 4001:4001 your-service-image
+
+# Prisma services use DATABASE_URL (for example Neon)
+docker run -e DATABASE_URL="postgresql://user:pass@ep-example.neon.tech/app?sslmode=require" `
+  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" `
+  -p 4002:4002 your-orders-image
+```
+
 ## What is here
 
 - `apps/api-gateway` - the only public HTTP entry point (port 4000).

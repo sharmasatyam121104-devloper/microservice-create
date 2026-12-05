@@ -32,7 +32,11 @@
   "devDependencies": {
     "@types/bcrypt": "6.0.0",
     "@types/cookie-parser": "1.4.10",
-    "@types/jsonwebtoken": "9.0.10"{{#ifPrismaDependency}},
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"{{#ifPrismaDependency}},
     "prisma": "6.19.3"{{/ifPrismaDependency}}
   }
 }

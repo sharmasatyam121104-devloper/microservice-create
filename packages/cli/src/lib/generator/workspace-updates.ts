@@ -45,11 +45,11 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
     ...(hasDatabase
       ? [
           service.databaseProvider === "prisma"
-            ? `    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public`
-            : `    MONGODB_URI: mongodb://mongo:27017/${databaseName}`,
+            ? `    DATABASE_URL: \${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}`
+            : `    MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}`,
         ]
       : []),
-    ...(hasRedis ? ["    REDIS_URL: redis://redis:6379"] : []),
+    ...(hasRedis ? ["    REDIS_URL: ${REDIS_URL:-redis://redis:6379}"] : []),
   ].join("\n");
   const dependencyLines = [
     ...(hasDatabase
