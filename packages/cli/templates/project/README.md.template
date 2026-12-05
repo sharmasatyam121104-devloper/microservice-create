@@ -24,37 +24,43 @@ Open the gateway health endpoint at `http://localhost:4000/health`.
 
 ## Databases and Redis
 
-During development (`npm run dev:all`) the services use `localhost`:
+| Variable | Development (host) | Production (Docker / managed) |
+| --- | --- | --- |
+| `MONGODB_URI` | `mongodb://localhost:27017/...` | `mongodb+srv://... Atlas ...` |
+| `REDIS_URL` | `redis://localhost:6379` | `redis://... Upstash ...` |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/...` | `postgresql://... Neon ...` |
 
-```
-mongodb://127.0.0.1:27017/microservice_scapfold
-postgresql://postgres:postgres@localhost:5432/microservice_scapfold?schema=public
-redis://localhost:6379
-```
+**[WARN] Docker ke andar localhost ka matlab container khud hota hai, laptop nahi hota. Isliye Docker me localhost kaam nahi karega.**
 
-In production, MongoDB, PostgreSQL, and Redis usually run as managed services
-(MongoDB Atlas, Neon, Upstash). Inside a container `localhost` points at the
-container itself, so a `localhost` URL will not work there. Pass the real URLs
-through the environment. Docker Compose reads them from the root `.env`:
+The Dockerfile does not hardcode database or Redis URLs. They are read from the
+runtime environment only.
 
-```
-MONGODB_URI=mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority
-DATABASE_URL=postgresql://user:pass@ep-example.neon.tech/app?sslmode=require
-REDIS_URL=rediss://default:pass@example.upstash.io:6379
-```
-
-Or pass them directly with `docker run -e`:
+### docker run
 
 ```powershell
-docker run -e MONGODB_URI="mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority" `
-  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" `
-  -p 4001:4001 your-service-image
-
-# Prisma services use DATABASE_URL (for example Neon)
-docker run -e DATABASE_URL="postgresql://user:pass@ep-example.neon.tech/app?sslmode=require" `
-  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" `
-  -p 4002:4002 your-orders-image
+docker run -p 4010:4010 `
+  -e MONGODB_URI="mongodb+srv://..." `
+  -e REDIS_URL="redis://..." `
+  <image>
 ```
+
+For Prisma services pass `DATABASE_URL` (for example Neon) plus `REDIS_URL`.
+
+### docker-compose.yml
+
+```yaml
+environment:
+  - MONGODB_URI=${MONGODB_URI}
+  - REDIS_URL=${REDIS_URL}
+  - DATABASE_URL=${DATABASE_URL}
+```
+
+Put the Atlas, Upstash, or Neon URLs in the root `.env`. Compose substitutes
+them at startup.
+
+[OK] `.env` is never baked into the image. `.dockerignore` ignores `**/.env*`,
+and `process.env` takes precedence over `.env` files, so `docker run -e` always
+wins.
 
 ## What is here
 

@@ -27,10 +27,11 @@
           <a href="#getting-started"><span class="num">02</span> Getting Started</a>
           <a href="#commands"><span class="num">03</span> CLI Commands</a>
           <a href="#auth"><span class="num">04</span> Databases &amp; Redis</a>
-          <a href="#architecture"><span class="num">05</span> Architecture</a>
-          <a href="#folders"><span class="num">06</span> Folder Structure</a>
-          <a href="#urls"><span class="num">07</span> Services URL Table</a>
-          <a href="#faq"><span class="num">08</span> FAQ</a>
+          <a href="#docker"><span class="num">05</span> Docker &amp; Environment</a>
+          <a href="#architecture"><span class="num">06</span> Architecture</a>
+          <a href="#folders"><span class="num">07</span> Folder Structure</a>
+          <a href="#urls"><span class="num">08</span> Services URL Table</a>
+          <a href="#faq"><span class="num">09</span> FAQ</a>
         </nav>
 
         <div class="sidebar-foot">
@@ -310,33 +311,6 @@ npm run dev:all</code></pre>
               <li>No warning-only mode: Redis failure is fatal.</li>
             </ul>
 
-            <h3 class="subhead">Local vs production connections</h3>
-            <p>
-              Run <code>npm run dev:all</code> on your machine and the services use
-              <code>localhost</code>: <code>mongodb://127.0.0.1:27017/...</code>,
-              <code>redis://localhost:6379</code>, and a local Postgres URL. That is for
-              development only.
-            </p>
-            <p>
-              Inside a Docker container, <code>localhost</code> means the container itself. In
-              production, point <code>MONGODB_URI</code>, <code>DATABASE_URL</code>, and
-              <code>REDIS_URL</code> at managed services such as MongoDB Atlas, Neon, and Upstash.
-              Docker Compose reads them from the root <code>.env</code>; for a single container,
-              pass them with <code>docker run -e</code>.
-            </p>
-            <div class="code">
-              <button class="copy-btn" type="button">Copy</button>
-              <pre><code># MongoDB Atlas + Upstash Redis
-docker run -e MONGODB_URI="mongodb+srv://user:pass@cluster0.example.mongodb.net/app?retryWrites=true&w=majority" \
-  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" \
-  -p 4001:4001 products-service:latest
-
-# Prisma + Neon
-docker run -e DATABASE_URL="postgresql://user:pass@ep-example.neon.tech/app?sslmode=require" \
-  -e REDIS_URL="rediss://default:pass@example.upstash.io:6379" \
-  -p 4002:4002 orders-service:latest</code></pre>
-            </div>
-
             <h3 class="subhead">Prisma setup checklist</h3>
             <p>
               After any Prisma service is generated, the CLI prints this colorful checklist. Green
@@ -415,6 +389,96 @@ docker run -e DATABASE_URL="postgresql://user:pass@ep-example.neon.tech/app?sslm
               <strong>Where secrets live:</strong> the root <code>.env</code> keeps the random
               <code>JWT_SECRET</code>. The generated service <code>.env</code> holds database and
               Redis connection settings.
+            </div>
+          </section>
+
+          <section class="section" id="docker">
+            <span class="eyebrow">Containers + configuration</span>
+            <h2>Docker and runtime environment</h2>
+            <p class="section-intro">
+              The generated Docker image is configuration-free. Database and Redis URLs are never
+              hardcoded in the Dockerfile; they are supplied at runtime through
+              <code>docker run -e</code> or the Compose <code>.env</code> file.
+            </p>
+
+            <div class="callout">
+              <strong>[INFO]</strong> The Dockerfile declares that <code>MONGODB_URI</code> (or
+              <code>DATABASE_URL</code>) and <code>REDIS_URL</code> arrive from the environment.
+              No URL or secret is baked into the image.
+            </div>
+
+            <h3 class="subhead">Development vs production</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Development (host)</th>
+                    <th>Production (Docker / managed)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>MONGODB_URI</code></td>
+                    <td><code>mongodb://localhost:27017/...</code></td>
+                    <td><code>mongodb+srv://... Atlas ...</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>REDIS_URL</code></td>
+                    <td><code>redis://localhost:6379</code></td>
+                    <td><code>redis://... Upstash ...</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>DATABASE_URL</code></td>
+                    <td><code>postgresql://postgres:postgres@localhost:5432/...</code></td>
+                    <td><code>postgresql://... Neon ...</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="warn-line">
+              <strong
+                >[WARN] Docker ke andar localhost ka matlab container khud hota hai, laptop nahi
+                hota. Isliye Docker me localhost kaam nahi karega.</strong
+              >
+            </p>
+
+            <h3 class="subhead">Run one container with docker run</h3>
+            <div class="code">
+              <button class="copy-btn" type="button">Copy</button>
+              <pre><code>docker run -p 4010:4010 \
+  -e MONGODB_URI="mongodb+srv://..." \
+  -e REDIS_URL="redis://..." \
+  &lt;image&gt;
+
+# Prisma services use DATABASE_URL (for example Neon)
+docker run -p 4011:4011 \
+  -e DATABASE_URL="postgresql://... Neon ..." \
+  -e REDIS_URL="redis://... Upstash ..." \
+  &lt;image&gt;</code></pre>
+            </div>
+
+            <h3 class="subhead">Pass URLs through docker-compose.yml</h3>
+            <div class="code">
+              <button class="copy-btn" type="button">Copy</button>
+              <pre><code>environment:
+  - MONGODB_URI=${MONGODB_URI}
+  - REDIS_URL=${REDIS_URL}
+  - DATABASE_URL=${DATABASE_URL}</code></pre>
+            </div>
+            <p>
+              [INFO] Put the Atlas, Upstash, or Neon URLs in the root <code>.env</code>. Docker
+              Compose substitutes them when the stack starts, so the same compose file works on
+              every machine.
+            </p>
+
+            <h3 class="subhead">Why .env is safe</h3>
+            <div class="callout">
+              <strong>[OK]</strong> <code>.env</code> is never baked into the image.
+              <code>.dockerignore</code> ignores <code>**/.env*</code>, and
+              <code>process.env</code> takes precedence over <code>.env</code> files, so
+              <code>docker run -e</code> always wins.
             </div>
           </section>
 
