@@ -1,11 +1,16 @@
 import { ArgumentError } from "../args.js";
 import type { Command } from "../command.js";
+import { resolveEnvUrl, type EnvPromptValues } from "../lib/generator/env-prompts.js";
 import {
   createProject,
   isValidProjectName,
   projectNameFromDirectory,
 } from "../lib/project/create.js";
 import { createInteractiveSession, runWizard } from "../lib/project/wizard.js";
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+}
 
 export const createCommand: Command = {
   name: "create",
@@ -41,12 +46,37 @@ export const createCommand: Command = {
     },
     { name: "yes", type: "boolean", description: "Accept defaults without prompting" },
     { name: "dry-run", type: "boolean", description: "Print the plan without writing files" },
+    {
+      name: "mongodb-uri",
+      type: "string",
+      description: "MongoDB connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "database-url",
+      type: "string",
+      description: "PostgreSQL connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "redis-url",
+      type: "string",
+      description: "Redis connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "skip-env-prompt",
+      type: "boolean",
+      description: "Skip URL prompts and use localhost defaults",
+    },
   ],
   examples: [
     "microservice-create create",
     "microservice-create create .",
     "microservice-create create my-app --yes",
     "microservice-create create my-app --no-install --dry-run",
+    "microservice-create create my-app --yes --skip-env-prompt",
+    "microservice-create create my-app --mongodb-uri mongodb+srv://user:pass@cluster.mongodb.net/mydb --redis-url redis://default:pass@host:6379",
   ],
   async run(invocation, context) {
     const yes = invocation.options.yes === true;
@@ -88,6 +118,91 @@ export const createCommand: Command = {
       );
     }
 
+    const skipEnvPrompt =
+      invocation.options["skip-env-prompt"] === true || invocation.options["dry-run"] === true;
+    const providedMongo = optionalString(invocation.options["mongodb-uri"]);
+    const providedDatabase = optionalString(invocation.options["database-url"]);
+    const providedRedis = optionalString(invocation.options["redis-url"]);
+    const log = (text: string) => context.io.out(text);
+
+    let envValues: EnvPromptValues | undefined;
+    if (!invocation.options["dry-run"]) {
+      let dbChoice: "mongodb" | "prisma" | undefined;
+      if (providedMongo) dbChoice = "mongodb";
+      else if (providedDatabase) dbChoice = "prisma";
+      else if (skipEnvPrompt) dbChoice = "mongodb";
+
+      const session =
+        !skipEnvPrompt && context.isTTY && !dbChoice ? createInteractiveSession() : undefined;
+      try {
+        const ask = session?.ask;
+        if (!dbChoice) {
+          if (ask) {
+            log("[INFO] Which database will your first service use?");
+            log("[INFO] 1) MongoDB (Mongoose)");
+            log("[INFO] 2) PostgreSQL (Prisma)");
+            const answer = (await ask("[INFO] Select database (1/2) [1]: ")).trim();
+            dbChoice =
+              answer === "2" ||
+              answer.toLowerCase() === "postgres" ||
+              answer.toLowerCase() === "postgresql" ||
+              answer.toLowerCase() === "prisma"
+                ? "prisma"
+                : "mongodb";
+          } else {
+            dbChoice = "mongodb";
+          }
+        }
+
+        const session2 =
+          !skipEnvPrompt && context.isTTY ? (session ?? createInteractiveSession()) : undefined;
+        const ask2 = session2?.ask;
+        try {
+          if (dbChoice === "prisma") {
+            const databaseUrl = await resolveEnvUrl({
+              key: "DATABASE_URL",
+              ask: ask2,
+              log,
+              providedValue: providedDatabase,
+              skipPrompt: skipEnvPrompt,
+              isTTY: context.isTTY,
+            });
+            const redisUrl = await resolveEnvUrl({
+              key: "REDIS_URL",
+              ask: ask2,
+              log,
+              providedValue: providedRedis,
+              skipPrompt: skipEnvPrompt,
+              isTTY: context.isTTY,
+            });
+            envValues = { DATABASE_URL: databaseUrl, REDIS_URL: redisUrl };
+          } else {
+            const mongodbUri = await resolveEnvUrl({
+              key: "MONGODB_URI",
+              ask: ask2,
+              log,
+              providedValue: providedMongo,
+              skipPrompt: skipEnvPrompt,
+              isTTY: context.isTTY,
+            });
+            const redisUrl = await resolveEnvUrl({
+              key: "REDIS_URL",
+              ask: ask2,
+              log,
+              providedValue: providedRedis,
+              skipPrompt: skipEnvPrompt,
+              isTTY: context.isTTY,
+            });
+            envValues = { MONGODB_URI: mongodbUri, REDIS_URL: redisUrl };
+          }
+        } finally {
+          if (session2 && session2 !== session) session2.close();
+        }
+      } finally {
+        session?.close();
+      }
+    }
+
     createProject(
       {
         name,
@@ -99,10 +214,11 @@ export const createCommand: Command = {
         install: install ?? true,
         git: git ?? false,
         dryRun: invocation.options["dry-run"] === true,
+        envValues,
       },
       {
         cwd: context.cwd,
-        log: (text) => context.io.out(text),
+        log,
       },
     );
 

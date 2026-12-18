@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { ArgumentError } from "../args.js";
 import type { Command, CommandContext } from "../command.js";
 import {
@@ -7,10 +9,16 @@ import {
   isArtifactType,
   parseDatabase,
   promptDatabase,
+  resolveWorkspacePaths,
   type ArtifactType,
   type DatabaseProvider,
 } from "../lib/generator/index.js";
 import { shouldUseColor } from "../lib/console/colors.js";
+import {
+  resolveEnvUrl,
+  readEnvValueFromContent,
+  type EnvPromptValues,
+} from "../lib/generator/env-prompts.js";
 import { createInteractiveSession } from "../lib/project/wizard.js";
 
 interface GenerateInvocation {
@@ -63,6 +71,10 @@ function parseGenerateArguments(positionals: readonly string[]): GenerateInvocat
   }
 
   return { removal, type, name };
+}
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
 async function resolveDatabase(
@@ -151,6 +163,29 @@ export const generateCommand: Command = {
       type: "boolean",
       description: "Validate and print the plan without changing files",
     },
+    {
+      name: "mongodb-uri",
+      type: "string",
+      description: "MongoDB connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "database-url",
+      type: "string",
+      description: "PostgreSQL connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "redis-url",
+      type: "string",
+      description: "Redis connection URL to write into .env (skips prompt)",
+      valueLabel: "url",
+    },
+    {
+      name: "skip-env-prompt",
+      type: "boolean",
+      description: "Skip URL prompts and reuse existing/default values",
+    },
   ],
   examples: [
     "microservice-create generate service orders --db mongodb",
@@ -187,6 +222,44 @@ export const generateCommand: Command = {
     if (type === "service" && !removal) {
       const database = await resolveDatabase(invocation.options.db, context);
 
+      const skipEnvPrompt = invocation.options["skip-env-prompt"] === true || dryRun;
+      const log = (text: string) => context.io.out(text);
+      const workspaceRoot = resolveWorkspacePaths(context.cwd).root;
+      const rootEnvPath = path.join(workspaceRoot, ".env");
+      const rootEnvContent = existsSync(rootEnvPath) ? readFileSync(rootEnvPath, "utf8") : "";
+      const session = !skipEnvPrompt && context.isTTY ? createInteractiveSession() : undefined;
+      let envValues: EnvPromptValues | undefined;
+      try {
+        const ask = session?.ask;
+        const dbKey = database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL";
+        const dbUrl = await resolveEnvUrl({
+          key: dbKey,
+          ask,
+          log,
+          providedValue: optionalString(
+            invocation.options[database === "mongodb" ? "mongodb-uri" : "database-url"],
+          ),
+          existingValue: readEnvValueFromContent(rootEnvContent, dbKey),
+          skipPrompt: skipEnvPrompt,
+          isTTY: context.isTTY,
+        });
+        const redisUrl = await resolveEnvUrl({
+          key: "REDIS_URL",
+          ask,
+          log,
+          providedValue: optionalString(invocation.options["redis-url"]),
+          existingValue: readEnvValueFromContent(rootEnvContent, "REDIS_URL"),
+          skipPrompt: skipEnvPrompt,
+          isTTY: context.isTTY,
+        });
+        envValues =
+          database === "mongodb"
+            ? { MONGODB_URI: dbUrl, REDIS_URL: redisUrl }
+            : { DATABASE_URL: dbUrl, REDIS_URL: redisUrl };
+      } finally {
+        session?.close();
+      }
+
       generateService(
         {
           name,
@@ -195,10 +268,11 @@ export const generateCommand: Command = {
           exposeInDev: invocation.options["dev-expose"] !== false,
           dryRun,
           skipNpm: skipVerify,
+          envValues,
         },
         {
           cwd: context.cwd,
-          log: (text) => context.io.out(text),
+          log,
           colors: shouldUseColor(context.env, context.isTTY),
         },
       );

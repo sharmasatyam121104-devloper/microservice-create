@@ -15,7 +15,31 @@ npm install
 npm run dev:all
 ```
 
-Already inside the folder you want to use? Run `npx microservice-create create .`. The dot means "scaffold here": the current folder name becomes the project name, invalid names are normalized to lowercase-with-hyphens, and the prompt shows `Project name [my-app-2]:`. Pressing Enter accepts it. Success output starts with `npm run dev:all` — there is no useless `cd .`.
+Already inside the folder you want to use? Run `npx microservice-create create .`. The dot means "scaffold here": the current folder name becomes the project name, invalid names are normalized to lowercase-with-hyphens, and the prompt shows `Project name [my-app-2]:`. Pressing Enter accepts it. Success output starts with `npm run dev:all` �?" there is no useless `cd .`.
+
+During `create`, the CLI first asks which DB the first service will use, then asks only for that DB URL plus `REDIS_URL`, and writes them into `.env`. Press Enter to accept the localhost default.
+
+```text
+[INFO] Which database will your first service use?
+[INFO] 1) MongoDB (Mongoose)
+[INFO] 2) PostgreSQL (Prisma)
+[INFO] Select database (1/2) [1]: 1
+[INFO] MONGODB_URI example: mongodb+srv://user:pass@cluster0.xxx.mongodb.net/mydb
+[INFO] Enter MONGODB_URI (Enter for default):
+[INFO] REDIS_URL example: redis://default:pass@host:6379
+[INFO] Enter REDIS_URL (Enter for default):
+[OK] MongoDB connected (mongodb+srv://user:****@cluster0...)
+[OK] Redis connected (redis://default:****@host:6379)
+```
+
+Atlas / Neon / Upstash URL: paste the provider connection string at the prompt (or pass flags). The value is saved to `.env`; `.env.example` keeps placeholders only.
+
+Non-interactive flags:
+
+```powershell
+npx microservice-create create my-app --yes --skip-env-prompt
+npx microservice-create create my-app --yes --mongodb-uri "mongodb+srv://user:pass@cluster.mongodb.net/mydb" --database-url "postgresql://user:pass@host:5432/mydb" --redis-url "redis://default:pass@host:6379"
+```
 
 `create` writes a root `.env` with a random `JWT_SECRET`; `.env.example` keeps a development-only placeholder.
 
@@ -36,6 +60,8 @@ npx microservice-create generate service products --db mongodb
 npx microservice-create generate service orders --db prisma
 npx microservice-create generate service auth --db prisma
 ```
+
+During `generate service ...`, the CLI asks only for the selected DB URL and `REDIS_URL` (examples shown). If the root `.env` already has the URL, it reuses it and prints `[OK] Existing REDIS_URL reused from root .env` (press Enter to reuse, or type a new URL to replace). URLs are validated (`mongodb://`/`mongodb+srv://`, `postgresql://`/`postgres://`, `redis://`/`rediss://`) and checked with a short connection probe; failures warn but do not stop generation. Flags: `--mongodb-uri`, `--database-url`, `--redis-url`, `--skip-env-prompt`.
 
 MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Normal services ship an empty router, controller, service, and model starter (Mongoose only) for you to fill in; they get `GET /health`, `GET /ready`, DB/Redis/cache helpers, and no auth code. Only `generate service auth` uses the auth template with bcrypt, JWT access/refresh tokens, httpOnly cookies, and `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout`. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
 

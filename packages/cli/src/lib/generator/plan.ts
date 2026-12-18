@@ -9,6 +9,7 @@ import {
 } from "@microservice-scapfold/config";
 import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
 import { isAuthServiceName, normalizeServiceName, type ServiceNameDetails } from "./names.js";
+import { upsertEnvContent, type EnvPromptValues } from "./env-prompts.js";
 import {
   buildModuleContext,
   buildTemplateContext,
@@ -33,6 +34,7 @@ export interface GenerateServiceInput {
   readonly exposeInDev: boolean;
   readonly dryRun: boolean;
   readonly skipNpm?: boolean;
+  readonly envValues?: EnvPromptValues;
 }
 
 export interface GenerationPlan {
@@ -237,6 +239,32 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
   modifications.set(paths.rootEnvExamplePath, updateRootEnvironmentExample(paths, updatedRegistry));
   modifications.set(paths.composePath, composeFiles.compose);
   modifications.set(paths.composeDevPath, composeFiles.composeDev);
+
+  if (input.envValues) {
+    const rootEnvPath = path.join(paths.root, ".env");
+    if (existsSync(rootEnvPath)) {
+      let rootEnv = readFileSync(rootEnvPath, "utf8");
+      for (const [key, value] of Object.entries(input.envValues)) {
+        if (value)
+          rootEnv = upsertEnvContent(
+            rootEnv,
+            key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL",
+            value,
+          );
+      }
+      modifications.set(rootEnvPath, rootEnv);
+    }
+    const serviceEnvPath = path.join(serviceDirectory, ".env");
+    const serviceEnv = generatedFiles.get(serviceEnvPath);
+    if (serviceEnv) {
+      let next = serviceEnv;
+      for (const [key, value] of Object.entries(input.envValues)) {
+        if (value)
+          next = upsertEnvContent(next, key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL", value);
+      }
+      generatedFiles.set(serviceEnvPath, next);
+    }
+  }
 
   for (const dockerfilePath of dockerfilePaths(paths, updatedRegistry)) {
     modifications.set(

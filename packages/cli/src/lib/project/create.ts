@@ -20,6 +20,12 @@ import {
 import type { LogFunction, RunCommand } from "../generator/execute.js";
 import { createNpmRunner } from "../generator/execute.js";
 import {
+  upsertEnvContent,
+  ensureGitignoreHasEnv,
+  removeEnvKey,
+  type EnvPromptValues,
+} from "../generator/env-prompts.js";
+import {
   collectScaffoldEntries,
   resolveCliPackageRoot,
   resolveScaffoldSource,
@@ -31,6 +37,7 @@ export interface CreateProjectInput {
   readonly install: boolean;
   readonly git: boolean;
   readonly dryRun: boolean;
+  readonly envValues?: EnvPromptValues;
 }
 
 export interface CreateProjectDependencies {
@@ -77,10 +84,27 @@ function projectTemplateContext(name: string): Record<string, string | number | 
 function environmentWithJwtSecret(exampleContent: string, secret: string): string {
   const jwtSecretLine = `JWT_SECRET=${secret}`;
   const jwtSecretPattern = /^JWT_SECRET=.*$/m;
+  const withoutExampleUrlComments = exampleContent
+    .replace(/^#\s*(MONGODB_URI|DATABASE_URL|REDIS_URL)=.*\n?/gm, "")
+    .replace(/^(MONGODB_URI|DATABASE_URL|REDIS_URL)=.*\n?/gm, "");
 
-  return jwtSecretPattern.test(exampleContent)
-    ? exampleContent.replace(jwtSecretPattern, jwtSecretLine)
-    : `${exampleContent.trimEnd()}\n${jwtSecretLine}\n`;
+  return jwtSecretPattern.test(withoutExampleUrlComments)
+    ? withoutExampleUrlComments.replace(jwtSecretPattern, jwtSecretLine)
+    : `${withoutExampleUrlComments.trimEnd()}\n${jwtSecretLine}\n`;
+}
+
+function applyEnvValues(content: string, envValues: EnvPromptValues | undefined): string {
+  if (!envValues) return content;
+  let next = content;
+  for (const [key, value] of Object.entries(envValues)) {
+    if (value) {
+      next = upsertEnvContent(next, key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL", value);
+    }
+  }
+  // When user chose one DB, drop the other DB key to avoid confusion.
+  if (envValues.MONGODB_URI && !envValues.DATABASE_URL) next = removeEnvKey(next, "DATABASE_URL");
+  if (envValues.DATABASE_URL && !envValues.MONGODB_URI) next = removeEnvKey(next, "MONGODB_URI");
+  return next;
 }
 
 function defaultRunGit(directory: string): void {
@@ -299,12 +323,26 @@ export function createProject(
 
     if (!environmentExists) {
       const exampleContent = readFileSync(path.join(targetDirectory, ".env.example"), "utf8");
-      const environmentContent = environmentWithJwtSecret(
-        exampleContent,
-        randomBytes(48).toString("hex"),
+      const environmentContent = applyEnvValues(
+        environmentWithJwtSecret(exampleContent, randomBytes(48).toString("hex")),
+        input.envValues,
       );
       writeFileSync(environmentPath, environmentContent, "utf8");
       written.push(environmentPath);
+    } else if (input.envValues) {
+      const updated = applyEnvValues(readFileSync(environmentPath, "utf8"), input.envValues);
+      if (updated !== existingEnvironment) {
+        writeFileSync(environmentPath, updated, "utf8");
+      }
+    }
+
+    const gitignorePath = path.join(targetDirectory, ".gitignore");
+    if (existsSync(gitignorePath)) {
+      const gitignore = readFileSync(gitignorePath, "utf8");
+      const next = ensureGitignoreHasEnv(gitignore);
+      if (next !== gitignore) {
+        writeFileSync(gitignorePath, next, "utf8");
+      }
     }
 
     const runCommand = dependencies.runCommand ?? createNpmRunner(targetDirectory, log);
