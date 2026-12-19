@@ -1,11 +1,23 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { loginUser, refreshToken, registerUser } from "../controllers/auth.controller.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 import { signAccessToken, signRefreshToken, tokenDurationSeconds } from "../lib/jwt.js";
 import type { User } from "../types/user.types.js";
 
 export const authRouter = Router();
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.email().max(160),
+  password: z.string().min(8).max(128),
+});
+
+const loginSchema = z.object({
+  email: z.email().max(160),
+  password: z.string().min(1).max(128),
+});
 
 function nodeEnvironment(): string {
   return process.env.NODE_ENV || "development";
@@ -45,8 +57,18 @@ function setAccessTokenCookie(response: Response, accessToken: string, nodeEnv: 
 }
 
 authRouter.post("/register", async (request: Request, response: Response): Promise<void> => {
+  const parsed = registerSchema.safeParse(request.body);
+
+  if (!parsed.success) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid registration details.",
+    });
+    return;
+  }
+
   try {
-    const { name, email, password } = request.body;
+    const { name, email, password } = parsed.data;
 
     const user = await registerUser({ name, email, password });
     const tokens = issueTokens(user);
@@ -65,17 +87,30 @@ authRouter.post("/register", async (request: Request, response: Response): Promi
         tokens,
       },
     });
-  } catch (error: any) {
-    response.status(400).json({
+  } catch (error: unknown) {
+    const duplicate =
+      error instanceof Error && error.message === "Email is already registered.";
+
+    response.status(duplicate ? 409 : 500).json({
       success: false,
-      message: error.message || "Registration failed.",
+      message: duplicate ? "Email is already registered." : "Registration failed.",
     });
   }
 });
 
 authRouter.post("/login", async (request: Request, response: Response): Promise<void> => {
+  const parsed = loginSchema.safeParse(request.body);
+
+  if (!parsed.success) {
+    response.status(400).json({
+      success: false,
+      message: "Invalid email or password format.",
+    });
+    return;
+  }
+
   try {
-    const { email, password } = request.body;
+    const { email, password } = parsed.data;
 
     const user = await loginUser(email, password);
     const tokens = issueTokens(user);
@@ -94,10 +129,13 @@ authRouter.post("/login", async (request: Request, response: Response): Promise<
         tokens,
       },
     });
-  } catch (error: any) {
-    response.status(401).json({
+  } catch (error: unknown) {
+    const invalidCredentials =
+      error instanceof Error && error.message === "Invalid credentials.";
+
+    response.status(invalidCredentials ? 401 : 500).json({
       success: false,
-      message: error.message || "Invalid credentials.",
+      message: invalidCredentials ? "Invalid email or password." : "Login failed.",
     });
   }
 });
@@ -131,10 +169,10 @@ authRouter.post("/refresh", async (request: Request, response: Response): Promis
         tokens,
       },
     });
-  } catch (error: any) {
+  } catch {
     response.status(401).json({
       success: false,
-      message: error.message || "Invalid refresh token.",
+      message: "Invalid or expired refresh token.",
     });
   }
 });
@@ -162,10 +200,10 @@ authRouter.post("/logout", async (request: Request, response: Response): Promise
       success: true,
       message: "Logged out successfully.",
     });
-  } catch (error: any) {
+  } catch {
     response.status(500).json({
       success: false,
-      message: error.message || "Logout failed.",
+      message: "Logout failed.",
     });
   }
 });

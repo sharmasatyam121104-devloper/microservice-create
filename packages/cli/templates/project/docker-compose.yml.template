@@ -4,9 +4,10 @@ x-common-environment: &common-environment
   NODE_ENV: production
   LOG_LEVEL: info
   LOG_TO_FILE: "false"
-  # Managed Redis in production: set REDIS_URL in the root .env.
-  # When unset, Compose falls back to the bundled redis service for local development.
-  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  # Managed Redis in production: set DOCKER_REDIS_URL in the root .env.
+  # REDIS_URL: ${REDIS_URL:-redis://redis:6379} is for Node running on the host.
+  # When DOCKER_REDIS_URL is unset, Compose uses the bundled redis service.
+  REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
 
 services:
   mongo:

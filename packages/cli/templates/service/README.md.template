@@ -22,6 +22,8 @@ npm run dev:{{shortName}}
 {{#ifMongo}}- `src/models/{{entityName}}.model.ts` - Mongoose model starter
 {{/ifMongo}}
 {{#ifPrisma}}- `prisma/schema.prisma` - `{{entityPascal}}` model starter (no `models/` folder)
+- `prisma/migrations/0001_init/migration.sql` - first migration; Compose runs `prisma migrate deploy`
+- If you add a model without a migration, run `npx prisma migrate dev --name <name> --schema=prisma/schema.prisma`; without migrations the service logs a warning and tables are not created.
 {{/ifPrisma}}
 ## Endpoints
 

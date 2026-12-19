@@ -150,6 +150,18 @@ export const serviceTemplateFiles: readonly TemplateFile[] = [
     output: "prisma/schema.prisma",
     databaseVariants: ["prisma"],
   },
+  {
+    root: "service",
+    template: "prisma/migrations/.gitkeep.template",
+    output: "prisma/migrations/.gitkeep",
+    databaseVariants: ["prisma"],
+  },
+  {
+    root: "service",
+    template: "prisma/migrations/0001_init/migration.sql.template",
+    output: "prisma/migrations/0001_init/migration.sql",
+    databaseVariants: ["prisma"],
+  },
 ];
 
 export const authServiceTemplateFiles: readonly TemplateFile[] = [
@@ -158,7 +170,6 @@ export const authServiceTemplateFiles: readonly TemplateFile[] = [
   { root: "service-auth", template: "README.md.template", output: "README.md" },
   { root: "service-auth", template: "src/app.ts.template", output: "src/app.ts" },
   ...rebaseServiceRoot(sharedServiceTemplateFiles, "service-auth"),
-  ...moduleTemplateFiles,
   {
     root: "service-auth",
     template: "src/lib/database.mongodb.ts.template",
@@ -207,6 +218,18 @@ export const authServiceTemplateFiles: readonly TemplateFile[] = [
   },
   {
     root: "service-auth",
+    template: "prisma/migrations/.gitkeep.template",
+    output: "prisma/migrations/.gitkeep",
+    databaseVariants: ["prisma"],
+  },
+  {
+    root: "service-auth",
+    template: "prisma/migrations/0001_init/migration.sql.template",
+    output: "prisma/migrations/0001_init/migration.sql",
+    databaseVariants: ["prisma"],
+  },
+  {
+    root: "service-auth",
     template: "src/types/user.types.ts.template",
     output: "src/types/user.types.ts",
   },
@@ -214,11 +237,6 @@ export const authServiceTemplateFiles: readonly TemplateFile[] = [
     root: "service-auth",
     template: "src/types/express.d.ts.template",
     output: "src/types/express.d.ts",
-  },
-  {
-    root: "service-auth",
-    template: "tests/examples.test.ts.template",
-    output: "tests/examples.test.ts",
   },
 ];
 

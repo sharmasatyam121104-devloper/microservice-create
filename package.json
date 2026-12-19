@@ -26,7 +26,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test:all",
-    "test:all": "npm run build:packages && npm run test --workspaces --if-present",
+    "test:all": "npm run build:packages && npm run test --workspaces --if-present -- --passWithNoTests",
     "install:all": "npm install --include=dev --no-audit --no-fund",
     "uninstall:all": "node scripts/uninstall-all.mjs",
     "build:scaffold": "npm run build:packages && tsx scripts/build-scaffold.ts",

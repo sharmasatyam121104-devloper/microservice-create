@@ -38,6 +38,7 @@ export function dockerfilePaths(paths: WorkspacePaths, registry: ServiceRegistry
 function renderGeneratedServiceBlock(service: RegisteredService): string {
   const hasDatabase = service.hasDatabase === true;
   const hasRedis = service.hasRedis === true;
+  const isAuth = service.name === "auth-service";
   const databaseName = service.databaseName ?? `microservice_scapfold_${service.name}`;
   const environmentLines = [
     "    <<: *common-environment",
@@ -45,11 +46,25 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
     ...(hasDatabase
       ? [
           service.databaseProvider === "prisma"
-            ? `    DATABASE_URL: \${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}`
-            : `    MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}`,
+            ? `    # DATABASE_URL: \${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}\n    DATABASE_URL: \${DOCKER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}`
+            : `    # MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}\n    MONGODB_URI: \${DOCKER_MONGODB_URI:-mongodb://mongo:27017/${databaseName}}`,
         ]
       : []),
-    ...(hasRedis ? ["    REDIS_URL: ${REDIS_URL:-redis://redis:6379}"] : []),
+    ...(hasRedis
+      ? [
+          "    # REDIS_URL: ${REDIS_URL:-redis://redis:6379}",
+          "    REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}",
+        ]
+      : []),
+    ...(isAuth
+      ? [
+          "    JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the root .env}",
+          "    JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-900}",
+          "    REFRESH_TOKEN_EXPIRES_IN: ${REFRESH_TOKEN_EXPIRES_IN:-604800}",
+          "    BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-10}",
+          "    COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}",
+        ]
+      : []),
   ].join("\n");
   const dependencyLines = [
     ...(hasDatabase
@@ -63,11 +78,16 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
   const dependsOnBlock =
     dependencyLines.length > 0 ? `  depends_on:\n${dependencyLines.join("\n")}\n` : "";
 
+  const prismaCommand =
+    service.databaseProvider === "prisma"
+      ? `\n  command: sh -c "npx prisma migrate deploy --schema=${service.directory}/prisma/schema.prisma && npm run start --workspace ${service.packageName}"`
+      : "";
+
   return `${service.name}:
   build:
     context: .
     dockerfile: ${service.directory}/Dockerfile
-  restart: unless-stopped
+  restart: unless-stopped${prismaCommand}
   environment:
 ${environmentLines}
 ${dependsOnBlock}  networks:
@@ -165,7 +185,7 @@ export function updateRootScripts(
     typecheck: "npm run typecheck:all",
     "typecheck:all": "npm run build:packages && npm run typecheck --workspaces --if-present",
     test: "npm run test:all",
-    "test:all": "npm run build:packages && npm run test --workspaces --if-present",
+    "test:all": "npm run build:packages && npm run test --workspaces --if-present -- --passWithNoTests",
     "install:all": "npm install --include=dev --no-audit --no-fund",
     "uninstall:all": "node scripts/uninstall-all.mjs",
     msc: "node packages/cli/dist/bin.js",

@@ -9,7 +9,14 @@ import {
 } from "@microservice-scapfold/config";
 import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
 import { isAuthServiceName, normalizeServiceName, type ServiceNameDetails } from "./names.js";
-import { upsertEnvContent, type EnvPromptValues } from "./env-prompts.js";
+import {
+  dockerEnvKeyFor,
+  isLocalHostUrl,
+  removeEnvKey,
+  upsertEnvContent,
+  type EnvPromptValues,
+  type EnvUrlKey,
+} from "./env-prompts.js";
 import {
   buildModuleContext,
   buildTemplateContext,
@@ -244,26 +251,30 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     const rootEnvPath = path.join(paths.root, ".env");
     if (existsSync(rootEnvPath)) {
       let rootEnv = readFileSync(rootEnvPath, "utf8");
-      for (const [key, value] of Object.entries(input.envValues)) {
-        if (value)
-          rootEnv = upsertEnvContent(
-            rootEnv,
-            key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL",
-            value,
-          );
+        for (const [key, value] of Object.entries(input.envValues)) {
+          if (!value) continue;
+          const envKey = key as EnvUrlKey;
+          rootEnv = upsertEnvContent(rootEnv, envKey, value);
+          rootEnv = removeEnvKey(rootEnv, `${String(envKey)}_LOCAL`);
+          if (isLocalHostUrl(value)) {
+            rootEnv = removeEnvKey(rootEnv, dockerEnvKeyFor(envKey));
+          } else {
+            rootEnv = upsertEnvContent(rootEnv, dockerEnvKeyFor(envKey), value);
+          }
+        }
+        modifications.set(rootEnvPath, rootEnv);
       }
-      modifications.set(rootEnvPath, rootEnv);
-    }
-    const serviceEnvPath = path.join(serviceDirectory, ".env");
-    const serviceEnv = generatedFiles.get(serviceEnvPath);
-    if (serviceEnv) {
-      let next = serviceEnv;
-      for (const [key, value] of Object.entries(input.envValues)) {
-        if (value)
-          next = upsertEnvContent(next, key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL", value);
+      const serviceEnvPath = path.join(serviceDirectory, ".env");
+      const serviceEnv = generatedFiles.get(serviceEnvPath);
+      if (serviceEnv) {
+        let next = serviceEnv;
+        for (const [key, value] of Object.entries(input.envValues)) {
+          if (value) {
+            next = upsertEnvContent(next, key as EnvUrlKey, value);
+          }
+        }
+        generatedFiles.set(serviceEnvPath, next);
       }
-      generatedFiles.set(serviceEnvPath, next);
-    }
   }
 
   for (const dockerfilePath of dockerfilePaths(paths, updatedRegistry)) {

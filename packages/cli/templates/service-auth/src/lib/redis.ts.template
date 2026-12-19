@@ -12,6 +12,22 @@ export const redisClient = createClient({
 
 let connected = false;
 
+function maskedRedisUrl(value: string): string {
+  try {
+    const url = new URL(value);
+
+    if (!url.username && !url.password) {
+      return `${url.protocol}//****@${url.host}`;
+    }
+
+    url.username = "****";
+    url.password = "";
+    return `${url.protocol}//${url.username}@${url.host}`;
+  } catch {
+    return value.replace(/\/\/[^@/]*@/, "//****@");
+  }
+}
+
 export function getRedisStatus(): string {
   return connected ? "connected" : "disconnected";
 }
@@ -32,10 +48,13 @@ export async function connectToRedis(logger: Logger): Promise<void> {
   try {
     await redisClient.connect();
     connected = true;
-    logger.info({ url: env.REDIS_URL }, "Connected to Redis");
+    logger.info({ url: maskedRedisUrl(env.REDIS_URL) }, "Connected to Redis");
   } catch (error) {
     connected = false;
-    logger.error({ err: error, url: env.REDIS_URL }, "Redis connection failed");
+    logger.error(
+      { err: error, url: maskedRedisUrl(env.REDIS_URL) },
+      "Redis connection failed",
+    );
     throw new Error("Could not connect to Redis.", { cause: error });
   }
 }

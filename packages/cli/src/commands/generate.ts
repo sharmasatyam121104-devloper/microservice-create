@@ -17,8 +17,11 @@ import { shouldUseColor } from "../lib/console/colors.js";
 import {
   resolveEnvUrl,
   readEnvValueFromContent,
+  ensureMongoDatabaseName,
+  ensurePostgresDatabaseName,
   type EnvPromptValues,
 } from "../lib/generator/env-prompts.js";
+import { normalizeServiceName } from "../lib/generator/names.js";
 import { createInteractiveSession } from "../lib/project/wizard.js";
 
 interface GenerateInvocation {
@@ -232,7 +235,7 @@ export const generateCommand: Command = {
       try {
         const ask = session?.ask;
         const dbKey = database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL";
-        const dbUrl = await resolveEnvUrl({
+        const dbUrlRaw = await resolveEnvUrl({
           key: dbKey,
           ask,
           log,
@@ -243,6 +246,15 @@ export const generateCommand: Command = {
           skipPrompt: skipEnvPrompt,
           isTTY: context.isTTY,
         });
+        const serviceDbName = normalizeServiceName(name).databaseName;
+        const normalizedDb =
+          database === "mongodb"
+            ? ensureMongoDatabaseName(dbUrlRaw, serviceDbName)
+            : ensurePostgresDatabaseName(dbUrlRaw, serviceDbName);
+        const dbUrl = normalizedDb.value;
+        if (normalizedDb.changed) {
+          log(`[INFO] Database name added to ${dbKey}: /${serviceDbName}`);
+        }
         const redisUrl = await resolveEnvUrl({
           key: "REDIS_URL",
           ask,

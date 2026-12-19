@@ -1,6 +1,11 @@
 import { ArgumentError } from "../args.js";
 import type { Command } from "../command.js";
-import { resolveEnvUrl, type EnvPromptValues } from "../lib/generator/env-prompts.js";
+import {
+  ensureMongoDatabaseName,
+  ensurePostgresDatabaseName,
+  resolveEnvUrl,
+  type EnvPromptValues,
+} from "../lib/generator/env-prompts.js";
 import {
   createProject,
   isValidProjectName,
@@ -159,7 +164,7 @@ export const createCommand: Command = {
         const ask2 = session2?.ask;
         try {
           if (dbChoice === "prisma") {
-            const databaseUrl = await resolveEnvUrl({
+            const databaseUrlRaw = await resolveEnvUrl({
               key: "DATABASE_URL",
               ask: ask2,
               log,
@@ -167,6 +172,13 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
+            const normalizedDatabase = ensurePostgresDatabaseName(
+              databaseUrlRaw,
+              "microservice_scapfold",
+            );
+            if (normalizedDatabase.changed) {
+              log(`[INFO] Database name added to DATABASE_URL: /microservice_scapfold`);
+            }
             const redisUrl = await resolveEnvUrl({
               key: "REDIS_URL",
               ask: ask2,
@@ -175,9 +187,9 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            envValues = { DATABASE_URL: databaseUrl, REDIS_URL: redisUrl };
+            envValues = { DATABASE_URL: normalizedDatabase.value, REDIS_URL: redisUrl };
           } else {
-            const mongodbUri = await resolveEnvUrl({
+            const mongodbUriRaw = await resolveEnvUrl({
               key: "MONGODB_URI",
               ask: ask2,
               log,
@@ -185,6 +197,13 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
+            const normalizedMongo = ensureMongoDatabaseName(
+              mongodbUriRaw,
+              "microservice_scapfold",
+            );
+            if (normalizedMongo.changed) {
+              log(`[INFO] Database name added to MONGODB_URI: /microservice_scapfold`);
+            }
             const redisUrl = await resolveEnvUrl({
               key: "REDIS_URL",
               ask: ask2,
@@ -193,7 +212,7 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            envValues = { MONGODB_URI: mongodbUri, REDIS_URL: redisUrl };
+            envValues = { MONGODB_URI: normalizedMongo.value, REDIS_URL: redisUrl };
           }
         } finally {
           if (session2 && session2 !== session) session2.close();

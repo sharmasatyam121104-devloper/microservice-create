@@ -30,8 +30,14 @@ export function formatPrismaChecklist(plan: GenerationPlan, colors: Colorizer): 
       `docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE ${database};"`,
     )}`,
     "",
-    "5. Create Tables:",
-    `   ${colors.cyan(`npx prisma db push --schema=${schema}`)}`,
+    "5. Apply the first migration (Compose does this automatically):",
+    `   ${colors.cyan(`npx prisma migrate deploy --schema=${schema}`)}`,
+    colors.yellow(
+      "   If prisma/migrations is empty, create it first with: " +
+        `npx prisma migrate dev --name init --schema=${schema}`,
+    ),
+    colors.yellow("   Without a migration the service logs a warning and tables are not created."),
+    `   ${colors.cyan(`npx prisma db push --schema=${schema}`)} (quick local prototype only)`,
     "",
     "6. Generate Prisma Client:",
     `   ${colors.cyan(`npx prisma generate --schema=${schema}`)}`,

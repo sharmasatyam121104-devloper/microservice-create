@@ -24,16 +24,25 @@ Open the gateway health endpoint at `http://localhost:4000/health`.
 
 ## Databases and Redis
 
-| Variable | Development (host) | Production (Docker / managed) |
+| Variable | Development (host) | Docker / managed override |
 | --- | --- | --- |
-| `MONGODB_URI` | `mongodb://localhost:27017/...` | `mongodb+srv://... Atlas ...` |
-| `REDIS_URL` | `redis://localhost:6379` | `redis://... Upstash ...` |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/...` | `postgresql://... Neon ...` |
+| `MONGODB_URI` | `mongodb://localhost:27017/...` | `DOCKER_MONGODB_URI` (Atlas: `mongodb+srv://...`) |
+| `REDIS_URL` | `redis://localhost:6379` | `DOCKER_REDIS_URL` (Upstash: `redis://...`) |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/...` | `DOCKER_DATABASE_URL` (Neon: `postgresql://...`) |
 
 **[WARN] Docker ke andar localhost ka matlab container khud hota hai, laptop nahi hota. Isliye Docker me localhost kaam nahi karega.**
 
-The Dockerfile does not hardcode database or Redis URLs. They are read from the
-runtime environment only.
+`MONGODB_URI`, `REDIS_URL`, aur `DATABASE_URL` host par chalne wale services ke
+liye hain. Docker Compose ke andar services `DOCKER_*` values use karti hain.
+Agar root `.env` me URL localhost hai, to CLI `DOCKER_*` nahi likhti aur Compose
+apne built-in container URL (`mongodb://mongo:27017/...`,
+`postgresql://postgres:postgres@postgres:5432/...`, `redis://redis:6379`) par
+chalta hai. Remote/managed URL ke saath CLI `DOCKER_*` bhi likhti hai, to host
+aur Docker dono sahi destination par jate hain.
+
+`docker compose config` se final resolved URL check karein. The Dockerfile does
+not hardcode database or Redis URLs. They are read from the runtime environment
+only.
 
 ### docker run
 

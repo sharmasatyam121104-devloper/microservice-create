@@ -280,9 +280,49 @@ export function readEnvValueFromContent(content: string, key: EnvUrlKey): string
   return raw;
 }
 
-export function upsertEnvContent(content: string, key: EnvUrlKey, value: string): string {
+export function ensureMongoDatabaseName(
+  value: string,
+  databaseName: string,
+): { value: string; changed: boolean } {
+  try {
+    const url = new URL(value);
+    const db = url.pathname.replace(/^\//, "");
+    if (db.length > 0) {
+      return { value, changed: false };
+    }
+    url.pathname = `/${databaseName}`;
+    return { value: url.toString(), changed: true };
+  } catch {
+    // Fallback for non-standard mongo strings: append /name before query if no path segment
+    const match = value.match(/^(mongodb(?:\+srv)?:\/\/[^/?#]+)(\/?)(\?.*)?$/);
+    if (match && (match[2] === "" || match[2] === "/") && !match[1].endsWith(`/${databaseName}`)) {
+      return { value: `${match[1]}/${databaseName}${match[3] ?? ""}`, changed: true };
+    }
+    return { value, changed: false };
+  }
+}
+
+export function ensurePostgresDatabaseName(
+  value: string,
+  databaseName: string,
+): { value: string; changed: boolean } {
+  try {
+    const url = new URL(value);
+    const db = url.pathname.replace(/^\//, "");
+    if (db.length > 0) {
+      return { value, changed: false };
+    }
+    url.pathname = `/${databaseName}`;
+    return { value: url.toString(), changed: true };
+  } catch {
+    return { value, changed: false };
+  }
+}
+
+export function upsertEnvContent(content: string, key: EnvUrlKey | string, value: string): string {
   const line = `${key}=${value}`;
-  const re = new RegExp(`^${key}=.*$`, "m");
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^${escaped}=.*$`, "m");
   if (re.test(content)) {
     return content.replace(re, line);
   }
@@ -296,7 +336,30 @@ export function ensureGitignoreHasEnv(content: string): string {
   return `${content}${suffix}.env\n.env.local\n.env.*.local\n`;
 }
 
-export function removeEnvKey(content: string, key: EnvUrlKey): string {
-  const re = new RegExp(`^\\s*#?\\s*${key}=.*\\n?`, "gm");
+export function removeEnvKey(content: string, key: EnvUrlKey | string): string {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^\\s*#?\\s*${escaped}=.*\\n?`, "gm");
   return content.replace(re, "");
+}
+
+export function isLocalHostUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "host.docker.internal";
+  } catch {
+    return /localhost|127\.0\.0\.1|host\.docker\.internal/.test(value);
+  }
+}
+
+export function dockerEnvKeyFor(key: EnvUrlKey | string): string {
+  switch (key) {
+    case "MONGODB_URI":
+      return "DOCKER_MONGODB_URI";
+    case "DATABASE_URL":
+      return "DOCKER_DATABASE_URL";
+    case "REDIS_URL":
+      return "DOCKER_REDIS_URL";
+    default:
+      return `DOCKER_${key}`;
+  }
 }

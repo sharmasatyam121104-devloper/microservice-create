@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import type { Logger } from "@microservice-scapfold/logger";
 
@@ -17,13 +19,51 @@ export function isDatabaseReady(): boolean {
   return connected;
 }
 
+function maskedError(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.replace(/\/\/[^@/]*@/, "//****@");
+}
+
+function databaseName(): string {
+  const raw = process.env.DATABASE_URL ?? "";
+  const name = raw.split("?")[0].split("/").pop();
+  return name && name !== "" ? name : "unknown";
+}
+
+function hasMigration(): boolean {
+  const migrationsDir = path.resolve(process.cwd(), "prisma", "migrations");
+
+  if (!existsSync(migrationsDir)) {
+    return false;
+  }
+
+  return readdirSync(migrationsDir, { withFileTypes: true }).some((entry) => {
+    if (!entry.isDirectory()) {
+      return false;
+    }
+
+    return readdirSync(path.join(migrationsDir, entry.name)).some((file) =>
+      file.endsWith(".sql"),
+    );
+  });
+}
+
 export async function connectToDatabase(options: ConnectDatabaseOptions): Promise<void> {
   try {
+    if (!hasMigration()) {
+      options.logger.warn(
+        "No Prisma migration found. Run npx prisma migrate dev --name init --schema=prisma/schema.prisma before using this service.",
+      );
+    }
+
     await prisma.$connect();
     connected = true;
-    options.logger.info("Connected to PostgreSQL with Prisma");
+    options.logger.info(
+      { database: databaseName() },
+      "Connected to PostgreSQL with Prisma",
+    );
   } catch (error) {
-    options.logger.error({ err: error }, "PostgreSQL connection failed");
+    options.logger.error({ err: maskedError(error) }, "PostgreSQL connection failed");
     throw new Error("Could not connect to PostgreSQL with Prisma.", { cause: error });
   }
 }
@@ -38,6 +78,6 @@ export async function disconnectFromDatabase(logger: Logger): Promise<void> {
     connected = false;
     logger.info("Disconnected from PostgreSQL");
   } catch (error) {
-    logger.error({ err: error }, "PostgreSQL disconnection failed");
+    logger.error({ err: maskedError(error) }, "PostgreSQL disconnection failed");
   }
 }
