@@ -56,11 +56,22 @@ describe("createProject", () => {
     const packageJson = JSON.parse(readFileSync(path.join(target, "package.json"), "utf8")) as {
       name: string;
       scripts: Record<string, string>;
+      overrides: Record<string, string>;
     };
     expect(packageJson.name).toBe("freshproj");
     expect(packageJson.scripts["dev:all"]).toBe(
       "node scripts/show-service-urls.mjs all && node scripts/dev-all.mjs",
     );
+    expect(packageJson.scripts["test:all"]).toContain("--passWithNoTests");
+    expect(packageJson.overrides).toMatchObject({
+      "file-entry-cache": "11.1.5",
+      "flat-cache": "6.1.23",
+      cacheable: "2.5.0",
+      "@cacheable/memory": "2.2.0",
+      "@cacheable/utils": "2.5.0",
+      hashery: "1.5.1",
+      qified: "0.10.1",
+    });
     expect(existsSync(path.join(target, "scripts/show-service-urls.mjs"))).toBe(true);
 
     const registry = JSON.parse(
@@ -176,25 +187,81 @@ describe("createProject", () => {
     expect(gitDirectory).toBe(path.join(cwd, "withopts"));
   });
 
-  it("rolls back the target directory when a step fails", () => {
+  it("keeps the project and environment when npm install fails", () => {
     const cwd = createTemporaryDirectory();
     const logs: string[] = [];
 
-    expect(() =>
-      createProject(
-        { name: "boom", install: true, git: false, dryRun: false },
-        {
-          cwd,
-          log: (text) => logs.push(text),
-          runCommand: () => {
-            throw new Error("install failed");
-          },
+    createProject(
+      {
+        name: "kept",
+        install: true,
+        git: false,
+        dryRun: false,
+        envValues: {
+          MONGODB_URI: "mongodb://localhost:27017/kept-database",
+          REDIS_URL: "redis://localhost:6379",
         },
-      ),
-    ).toThrow("install failed");
+      },
+      {
+        cwd,
+        log: (text) => logs.push(text),
+        runCommand: (args) => {
+          if (args[0] === "install") throw new Error("install failed");
+        },
+      },
+    );
 
-    expect(existsSync(path.join(cwd, "boom"))).toBe(false);
-    expect(logs.join("\n")).toContain("Creation failed. Rolled back changes.");
+    expect(existsSync(path.join(cwd, "kept", "package.json"))).toBe(true);
+    expect(existsSync(path.join(cwd, "kept", ".env"))).toBe(true);
+    expect(readFileSync(path.join(cwd, "kept", ".env"), "utf8")).toContain(
+      "mongodb://localhost:27017/kept-database",
+    );
+    expect(logs.join("\n")).toContain(
+      "[WARN] Install failed. Project files are saved. Run npm install manually",
+    );
+    expect(logs.join("\n")).not.toContain("Rolled back changes.");
+  });
+
+  it("keeps an existing .env when npm install fails in the current directory", () => {
+    const cwd = createTemporaryDirectory();
+    const originalEnvironment = "JWT_SECRET=keep-this-secret\nCUSTOM_VALUE=preserved\n";
+    writeFileSync(path.join(cwd, ".env"), originalEnvironment);
+
+    createProject(
+      { name: "incurrent", directory: cwd, install: true, git: false, dryRun: false },
+      {
+        cwd,
+        log: () => undefined,
+        runCommand: (args) => {
+          if (args[0] === "install") throw new Error("install failed");
+        },
+      },
+    );
+
+    expect(existsSync(path.join(cwd, "package.json"))).toBe(true);
+    expect(readFileSync(path.join(cwd, ".env"), "utf8")).toBe(originalEnvironment);
+  });
+
+  it("keeps the project when building shared packages fails", () => {
+    const cwd = createTemporaryDirectory();
+    const logs: string[] = [];
+
+    createProject(
+      { name: "buildfail", install: true, git: false, dryRun: false },
+      {
+        cwd,
+        log: (text) => logs.push(text),
+        runCommand: (args) => {
+          if (args[1] === "build:packages") throw new Error("build failed");
+        },
+      },
+    );
+
+    expect(existsSync(path.join(cwd, "buildfail", "package.json"))).toBe(true);
+    expect(logs.join("\n")).toContain(
+      "Dependency installation succeeded, but building shared packages failed.",
+    );
+    expect(logs.join("\n")).not.toContain("Rolled back changes.");
   });
 
   it("rejects invalid names and occupied directories", () => {

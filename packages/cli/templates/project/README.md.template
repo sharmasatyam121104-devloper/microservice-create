@@ -2,6 +2,11 @@
 
 Microservices project created with `microservice-create`.
 
+## Prerequisites
+
+- Node.js 22 LTS (`>=22.15.0`, verified with `22.17.0`). Node 20 LTS is not supported by the current toolchain.
+- npm 10 or newer.
+
 ## Quick start
 
 ```powershell

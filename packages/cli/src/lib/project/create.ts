@@ -348,11 +348,25 @@ export function createProject(
     const runCommand = dependencies.runCommand ?? createNpmRunner(targetDirectory, log);
 
     if (input.install) {
-      runCommand(
-        ["install", "--no-audit", "--no-fund"],
-        "Installing dependencies for the new project",
-      );
-      runCommand(["run", "build:packages"], "Building shared packages");
+      let installCompleted = false;
+      try {
+        runCommand(
+          ["install", "--no-audit", "--no-fund"],
+          "Installing dependencies for the new project",
+        );
+        installCompleted = true;
+        runCommand(["run", "build:packages"], "Building shared packages");
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        log("");
+        if (installCompleted) {
+          log("[WARN] Dependency installation succeeded, but building shared packages failed.");
+          log("[WARN] Project files are saved. Run npm run build:packages manually.");
+        } else {
+          log("[WARN] Install failed. Project files are saved. Run npm install manually");
+        }
+        log(`[WARN] ${reason}`);
+      }
     }
 
     if (input.git) {

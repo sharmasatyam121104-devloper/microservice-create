@@ -52,7 +52,7 @@ Its only npm dependency is [`@microservice-scapfold/config`](https://www.npmjs.c
 
 ## Requirements
 
-- Node.js >= 22.15.0
+- Node.js 22 LTS (`>=22.15.0`, verified with `22.17.0`; Node 20 LTS is not supported by current dependencies)
 - npm >= 10
 
 See the repository README and [`docs/index.html`](../../docs/index.html) for full documentation.

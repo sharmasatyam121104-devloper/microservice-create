@@ -315,6 +315,15 @@
     "yocto-queue": "0.1.0",
     "zod": "4.6.7"
   },
+  "overrides": {
+    "file-entry-cache": "11.1.5",
+    "flat-cache": "6.1.23",
+    "cacheable": "2.5.0",
+    "@cacheable/memory": "2.2.0",
+    "@cacheable/utils": "2.5.0",
+    "hashery": "1.5.1",
+    "qified": "0.10.1"
+  },
   "keywords": [],
   "author": "",
   "license": "MIT"

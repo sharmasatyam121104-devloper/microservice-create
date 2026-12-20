@@ -154,9 +154,11 @@ Created projects are built from two sources: the **scaffold** (a packaged copy o
 
 ## Prerequisites
 
-- Node.js 22.15 or newer (verified with `22.17.0`; see `.nvmrc`).
+- Node.js 22 LTS (`>=22.15.0`; verified with `22.17.0`; see `.nvmrc`). Node 20 LTS is not supported: `vitest@5`, `@opentelemetry/*@3`, `concurrently@10`, and `http-proxy-middleware@4` require Node 22 or newer.
 - npm 10 or newer (verified with `11.9.0`).
 - Git.
+
+New projects pin the `eslint` → `file-entry-cache` → `flat-cache` → `cacheable` chain with `overrides` so a fresh install keeps `hookified@1.15.1`/`2.2.0` instead of pulling `hookified@3.3.0`, which requires Node `>=22.18.0`.
 
 MongoDB and Docker are optional here; they are only needed by data-owning services in projects you create.
 
