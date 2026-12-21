@@ -405,10 +405,49 @@ describe("run with plugins", () => {
   });
 
   it("warns and keeps built-ins when a plugin conflicts with one", async () => {
+    const root = await makeTempDir();
+    await writeFile(
+      path.join(root, "package.json"),
+      `${JSON.stringify(
+        {
+          name: "fixture-project",
+          private: true,
+          type: "module",
+          workspaces: ["apps/*", "packages/*"],
+          scripts: {},
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    await writeFile(
+      path.join(root, "service-registry.json"),
+      `${JSON.stringify(
+        {
+          version: 1,
+          portRange: { start: 3000, assignmentStart: 4004, end: 4010 },
+          services: [
+            {
+              name: "api-gateway",
+              type: "gateway",
+              packageName: "@microservice-create/api-gateway",
+              directory: "apps/api-gateway",
+              port: 4000,
+              internalUrl: "http://api-gateway:4000",
+              public: true,
+              hasDatabase: false,
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
     const capture = createCapturedIo();
 
     const exitCode = await run({
       argv: ["list"],
+      cwd: root,
       plugins: [{ name: "greedy", commands: [makeCommand("list")] }],
       io: capture.io,
     });

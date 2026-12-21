@@ -1,12 +1,84 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
 import { findWorkspaceRoot } from "@microservice-create/config";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   collectScaffoldEntries,
   isFrameworkRoot,
-  resolveCliPackageRoot,
   resolveScaffoldSource,
 } from "../src/lib/project/scaffold.js";
+
+const fixtureRoots: string[] = [];
+
+function writeFixtureFile(root: string, relativePath: string, content = "fixture\n"): void {
+  const targetPath = path.join(root, relativePath);
+  mkdirSync(path.dirname(targetPath), { recursive: true });
+  writeFileSync(targetPath, content);
+}
+
+function createFixtureRoot(): string {
+  const base = mkdtempSync(path.join(os.tmpdir(), "msc-scaffold-"));
+  fixtureRoots.push(base);
+  const root = path.join(base, "workspace");
+  mkdirSync(root, { recursive: true });
+
+  writeFixtureFile(
+    root,
+    "package.json",
+    `${JSON.stringify(
+      {
+        name: "fixture-project",
+        private: true,
+        type: "module",
+        workspaces: ["apps/*", "packages/*"],
+        scripts: {},
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  for (const fileName of [
+    "tsconfig.json",
+    "eslint.config.js",
+    ".prettierrc.json",
+    ".gitignore",
+    ".env.example",
+    "docker-compose.yml",
+    "README.md",
+    "service-registry.json",
+    "package-lock.json",
+  ]) {
+    writeFixtureFile(root, fileName);
+  }
+
+  writeFixtureFile(root, "scripts/dev-all.mjs");
+  writeFixtureFile(root, "scripts/generate-service.ts");
+  writeFixtureFile(root, "scripts/build-scaffold.ts");
+
+  writeFixtureFile(root, "packages/config/src/index.ts");
+  writeFixtureFile(root, "packages/cli/src/index.ts");
+  writeFixtureFile(root, "packages/cli/templates/service/package.json.template");
+  writeFixtureFile(root, "packages/cli/templates/service-auth/package.json.template");
+  writeFixtureFile(root, "packages/config/node_modules/dep/index.js");
+  writeFixtureFile(root, "packages/config/dist/index.js");
+
+  writeFixtureFile(root, "apps/api-gateway/package.json");
+  writeFixtureFile(root, "apps/api-gateway/src/app.ts");
+  writeFixtureFile(root, "apps/services/products/package.json");
+  writeFixtureFile(root, "apps/services/notification2/package.json");
+
+  return root;
+}
+
+afterEach(() => {
+  while (fixtureRoots.length > 0) {
+    const root = fixtureRoots.pop();
+    if (root !== undefined) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
 
 function toPosix(filePath: string): string {
   return filePath.replaceAll("\\", "/");
@@ -14,7 +86,7 @@ function toPosix(filePath: string): string {
 
 describe("collectScaffoldEntries", () => {
   it("includes framework code and excludes services, artifacts, and fresh-file templates", () => {
-    const workspaceRoot = findWorkspaceRoot(process.cwd());
+    const workspaceRoot = createFixtureRoot();
     const targets = collectScaffoldEntries(workspaceRoot).map((entry) => toPosix(entry.target));
 
     expect(targets).toContain("tsconfig.json");
@@ -44,16 +116,18 @@ describe("collectScaffoldEntries", () => {
 
 describe("resolveScaffoldSource", () => {
   it("uses the live workspace root when running from a source checkout", () => {
-    const packageRoot = resolveCliPackageRoot();
+    const root = createFixtureRoot();
+    const packageRoot = path.join(root, "packages", "cli");
     const sourceRoot = resolveScaffoldSource(packageRoot);
 
-    expect(sourceRoot).toBe(findWorkspaceRoot(packageRoot));
+    expect(path.resolve(sourceRoot)).toBe(path.resolve(findWorkspaceRoot(packageRoot)));
     expect(isFrameworkRoot(sourceRoot)).toBe(true);
-    expect(path.resolve(sourceRoot)).toBe(path.resolve(findWorkspaceRoot(process.cwd())));
+    expect(path.resolve(sourceRoot)).toBe(path.resolve(root));
   });
 
   it("recognizes framework roots", () => {
-    expect(isFrameworkRoot(findWorkspaceRoot(process.cwd()))).toBe(true);
-    expect(isFrameworkRoot(path.dirname(process.cwd()))).toBe(false);
+    const root = createFixtureRoot();
+    expect(isFrameworkRoot(root)).toBe(true);
+    expect(isFrameworkRoot(path.dirname(root))).toBe(false);
   });
 });
