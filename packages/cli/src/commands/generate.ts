@@ -287,12 +287,16 @@ export const generateCommand: Command = {
           log(`[INFO] Database name added to ${dbKey}: /${serviceDbName}`);
           log(`[OK] Database for ${shortName}: ${serviceDbName}`);
         } else {
-          generatedDatabaseName = toDatabaseIdentifier(finalDbName);
-          if (generatedDatabaseName !== serviceDbName) {
-            log(`[OK] Custom ${dbKey} used for ${shortName}: ${maskUrl(dbUrl)}`);
-          } else {
-            log(`[OK] Database for ${shortName}: ${serviceDbName}`);
+          const providedBase = toDatabaseIdentifier(finalDbName);
+          const serviceSuffix = toDatabaseIdentifier(shortName);
+          generatedDatabaseName = providedBase.endsWith(`_${serviceSuffix}`)
+            ? providedBase
+            : serviceDatabaseName(providedBase, shortName);
+          dbUrl = withDatabaseName(dbKey, dbUrl, generatedDatabaseName);
+          if (providedBase !== databaseBase) {
+            log(`[INFO] Using database base from ${dbKey}: ${providedBase}.`);
           }
+          log(`[OK] Database for ${shortName}: ${generatedDatabaseName}`);
         }
 
         const redisUrl = await resolveEnvUrl({

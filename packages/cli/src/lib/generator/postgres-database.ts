@@ -99,18 +99,39 @@ export function ensurePostgresDatabase(
 
   const runScript = options.runScript ?? defaultPostgresScriptRunner;
   const adminUrl = postgresAdminUrl(options.connectionString);
-  const result = runScript(DATABASE_CHECK_SCRIPT, [options.root, adminUrl, identifier], options.root);
-  const output = result.stdout.trim().split("\n").filter(Boolean).at(-1) ?? result.stderr.trim();
+  const candidates = [adminUrl];
+  if (adminUrl.includes("localhost")) {
+    candidates.push(adminUrl.replace("localhost", "127.0.0.1"));
+  }
 
-  let parsed: EnsurePostgresDatabaseResult;
-  try {
-    const candidate = JSON.parse(output) as EnsurePostgresDatabaseResult;
-    parsed =
-      candidate.status === "created" || candidate.status === "exists" || candidate.status === "error"
-        ? candidate
-        : { status: "error", message: "Unexpected database check response." };
-  } catch {
-    parsed = { status: "error", message: output || "Database check failed without output." };
+  let parsed: EnsurePostgresDatabaseResult = {
+    status: "error",
+    message: "Database check failed without output.",
+  };
+
+  for (const candidateUrl of candidates) {
+    const result = runScript(
+      DATABASE_CHECK_SCRIPT,
+      [options.root, candidateUrl, identifier],
+      options.root,
+    );
+    const output = result.stdout.trim().split("\n").filter(Boolean).at(-1) ?? result.stderr.trim();
+
+    try {
+      const candidate = JSON.parse(output) as EnsurePostgresDatabaseResult;
+      parsed =
+        candidate.status === "created" ||
+        candidate.status === "exists" ||
+        candidate.status === "error"
+          ? candidate
+          : { status: "error", message: "Unexpected database check response." };
+    } catch {
+      parsed = { status: "error", message: output || "Database check failed without output." };
+    }
+
+    if (parsed.status !== "error") {
+      break;
+    }
   }
 
   if (parsed.status === "created") {

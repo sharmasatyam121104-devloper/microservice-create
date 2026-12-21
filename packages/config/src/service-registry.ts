@@ -10,7 +10,7 @@ const serviceSlugSchema = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const routePrefixSchema = z.string().regex(/^\/api\/v1\/[a-z0-9-]+$/);
 const envKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
 const databaseBaseSchema = z.string().regex(/^[a-z][a-z0-9_]*$/);
-const databaseNameSchema = databaseBaseSchema;
+const databaseNameSchema = z.string().regex(/^[a-z][a-z0-9_]*$/);
 
 export const registeredServiceSchema = z
   .object({

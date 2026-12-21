@@ -196,7 +196,7 @@ function schemaVarName(service: RegisteredService): string {
   return toLowerCamelCase(slug);
 }
 
-function databaseNameFor(service: RegisteredService, databaseBase = "microservice_scapfold"): string {
+function databaseNameFor(service: RegisteredService, databaseBase = "app"): string {
   const slug =
     service.slug ??
     (service.name.endsWith("-service") ? service.name.slice(0, -"-service".length) : service.name);

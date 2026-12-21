@@ -683,7 +683,7 @@ describe("generateArtifact - database", () => {
       { type: "database", name: "audit", removal: false, dryRun: true },
       root,
     );
-    expect(plan.databaseName).toBe("microservice_scapfold_audit");
+    expect(plan.databaseName).toBe("app_audit");
     expect(plan.npmSteps.map((step) => step.args.join(" "))).toEqual([
       "install --no-audit --no-fund",
     ]);
@@ -723,7 +723,7 @@ describe("generateArtifact - database", () => {
 
     const env = readFileSync(path.join(serviceDirectory, "src/config/env.ts"), "utf8");
     expect(env).toContain("MONGODB_URI: z");
-    expect(env).toContain("microservice_scapfold_audit");
+    expect(env).toContain("app_audit");
 
     const packageJson = readFileSync(path.join(serviceDirectory, "package.json"), "utf8");
     expect(packageJson).toContain('"mongoose": "9.11.4"');
@@ -738,11 +738,11 @@ describe("generateArtifact - database", () => {
     };
     const audit = registry.services.find((service) => service.name === "audit-service");
     expect(audit?.hasDatabase).toBe(true);
-    expect(audit?.databaseName).toBe("microservice_scapfold_audit");
+    expect(audit?.databaseName).toBe("app_audit");
 
     const compose = readServiceFile(root, "docker-compose.yml");
     expect(compose).toContain(
-      "MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/microservice_scapfold_audit}",
+      "MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/app_audit}",
     );
     expect(compose).toContain("condition: service_healthy");
   });
@@ -1118,7 +1118,7 @@ describe("generate command grammar", () => {
     });
     expect(enableExit).toBe(0);
     expect(stdoutText(enableCapture)).toContain("Enable database on audit");
-    expect(stdoutText(enableCapture)).toContain("microservice_scapfold_audit");
+    expect(stdoutText(enableCapture)).toContain("app_audit");
 
     const removeCapture = createCapturedIo();
     const removeExit = await run({
@@ -1131,3 +1131,4 @@ describe("generate command grammar", () => {
     expect(existsSync(path.join(root, "apps/services/audit-service"))).toBe(false);
   });
 });
+
