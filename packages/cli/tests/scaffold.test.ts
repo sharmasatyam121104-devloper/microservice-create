@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { findWorkspaceRoot } from "@microservice-create/config";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   collectScaffoldEntries,
+  findScaffoldDifferences,
   isFrameworkRoot,
   resolveScaffoldSource,
 } from "../src/lib/project/scaffold.js";
@@ -129,5 +131,29 @@ describe("resolveScaffoldSource", () => {
     const root = createFixtureRoot();
     expect(isFrameworkRoot(root)).toBe(true);
     expect(isFrameworkRoot(path.dirname(root))).toBe(false);
+  });
+});
+
+describe("packaged scaffold", () => {
+  it("is present and matches the live source", () => {
+    const workspaceRoot = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "..",
+    );
+    const differences = findScaffoldDifferences(workspaceRoot);
+
+    if (differences.length > 0) {
+      const preview = differences.slice(0, 10).join("\n  ");
+      const remaining = differences.length > 10 ? `\n  ...and ${differences.length - 10} more` : "";
+
+      throw new Error(
+        `Scaffold is missing or stale (${differences.length} difference(s)):\n  ` +
+          `${preview}${remaining}\n\nRun "npm run build:scaffold" to regenerate it.`,
+      );
+    }
+
+    expect(differences).toEqual([]);
   });
 });
