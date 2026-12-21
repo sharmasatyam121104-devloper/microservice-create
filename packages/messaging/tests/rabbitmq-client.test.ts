@@ -148,7 +148,7 @@ describe("RabbitMqClient connect", () => {
     await client.connect();
 
     expect(connections).toHaveLength(1);
-    expect(channel.exchanges).toEqual([{ name: "scapfold.events", type: "topic" }]);
+    expect(channel.exchanges).toEqual([{ name: "microservice-create.events", type: "topic" }]);
     expect(client.isConnected()).toBe(true);
   });
 
@@ -224,7 +224,7 @@ describe("RabbitMqClient publish", () => {
 
     expect(channel.published).toHaveLength(1);
     const record = channel.published[0]!;
-    expect(record.exchange).toBe("scapfold.events");
+    expect(record.exchange).toBe("microservice-create.events");
     expect(record.routingKey).toBe("user.created");
     expect(record.options.contentType).toBe("application/json");
     expect(record.options.messageId).toBe("fixed-id");
@@ -290,7 +290,7 @@ describe("RabbitMqClient subscribe", () => {
     expect(result.consumerTag).toBe("tag-1");
     expect(channel.queues).toEqual([{ name: "user-service" }]);
     expect(channel.bindings).toEqual([
-      { queue: "user-service", exchange: "scapfold.events", pattern: "user.#" },
+      { queue: "user-service", exchange: "microservice-create.events", pattern: "user.#" },
     ]);
     expect(channel.consumers).toHaveLength(1);
   });

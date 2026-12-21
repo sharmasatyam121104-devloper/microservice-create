@@ -90,4 +90,4 @@ export interface RabbitMqClientOptions {
   readonly now?: () => Date;
 }
 
-export const DEFAULT_EXCHANGE = "scapfold.events";
+export const DEFAULT_EXCHANGE = "microservice-create.events";
