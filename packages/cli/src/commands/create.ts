@@ -1,11 +1,12 @@
 import { ArgumentError } from "../args.js";
 import type { Command } from "../command.js";
 import {
-  ensureMongoDatabaseName,
-  ensurePostgresDatabaseName,
+  databaseBaseFromUrl,
   resolveEnvUrl,
+  splitDatabaseFromUrl,
   type EnvPromptValues,
 } from "../lib/generator/env-prompts.js";
+import { serviceDatabaseName, toDatabaseIdentifier } from "../lib/generator/names.js";
 import {
   createProject,
   isValidProjectName,
@@ -129,8 +130,10 @@ export const createCommand: Command = {
     const providedDatabase = optionalString(invocation.options["database-url"]);
     const providedRedis = optionalString(invocation.options["redis-url"]);
     const log = (text: string) => context.io.out(text);
+    const projectBase = toDatabaseIdentifier(name);
 
     let envValues: EnvPromptValues | undefined;
+    let databaseBase = projectBase;
     if (!invocation.options["dry-run"]) {
       let dbChoice: "mongodb" | "prisma" | undefined;
       if (providedMongo) dbChoice = "mongodb";
@@ -172,13 +175,11 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            const normalizedDatabase = ensurePostgresDatabaseName(
-              databaseUrlRaw,
-              "microservice_scapfold",
+            databaseBase = databaseBaseFromUrl(databaseUrlRaw, projectBase);
+            const serverUrl = splitDatabaseFromUrl(databaseUrlRaw).serverUrl;
+            log(
+              `[INFO] Base database name: ${databaseBase}. Service databases use ${databaseBase}_<service> (example: ${serviceDatabaseName(databaseBase, "auth")}).`,
             );
-            if (normalizedDatabase.changed) {
-              log(`[INFO] Database name added to DATABASE_URL: /microservice_scapfold`);
-            }
             const redisUrl = await resolveEnvUrl({
               key: "REDIS_URL",
               ask: ask2,
@@ -187,7 +188,7 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            envValues = { DATABASE_URL: normalizedDatabase.value, REDIS_URL: redisUrl };
+            envValues = { DATABASE_URL: serverUrl, REDIS_URL: redisUrl };
           } else {
             const mongodbUriRaw = await resolveEnvUrl({
               key: "MONGODB_URI",
@@ -197,13 +198,11 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            const normalizedMongo = ensureMongoDatabaseName(
-              mongodbUriRaw,
-              "microservice_scapfold",
+            databaseBase = databaseBaseFromUrl(mongodbUriRaw, projectBase);
+            const serverUrl = splitDatabaseFromUrl(mongodbUriRaw).serverUrl;
+            log(
+              `[INFO] Base database name: ${databaseBase}. Service databases use ${databaseBase}_<service> (example: ${serviceDatabaseName(databaseBase, "auth")}).`,
             );
-            if (normalizedMongo.changed) {
-              log(`[INFO] Database name added to MONGODB_URI: /microservice_scapfold`);
-            }
             const redisUrl = await resolveEnvUrl({
               key: "REDIS_URL",
               ask: ask2,
@@ -212,7 +211,7 @@ export const createCommand: Command = {
               skipPrompt: skipEnvPrompt,
               isTTY: context.isTTY,
             });
-            envValues = { MONGODB_URI: normalizedMongo.value, REDIS_URL: redisUrl };
+            envValues = { MONGODB_URI: serverUrl, REDIS_URL: redisUrl };
           }
         } finally {
           if (session2 && session2 !== session) session2.close();
@@ -234,6 +233,7 @@ export const createCommand: Command = {
         git: git ?? false,
         dryRun: invocation.options["dry-run"] === true,
         envValues,
+        databaseBase,
       },
       {
         cwd: context.cwd,

@@ -21,7 +21,7 @@ import {
   enableReadmeDatabase,
   enableServerDatabase,
 } from "./database-toggle.js";
-import { serviceShortName, toLowerCamelCase, toPascalCase } from "./names.js";
+import { serviceShortName, toDatabaseIdentifier, toLowerCamelCase, toPascalCase } from "./names.js";
 import { loadRegistry, resolveWorkspacePaths } from "./plan.js";
 import { buildModuleContext, renderTemplate, replaceMarkedBlocks } from "./render.js";
 import { resolveTemplateRoot } from "./templates.js";
@@ -196,11 +196,11 @@ function schemaVarName(service: RegisteredService): string {
   return toLowerCamelCase(slug);
 }
 
-function databaseNameFor(service: RegisteredService): string {
+function databaseNameFor(service: RegisteredService, databaseBase = "microservice_scapfold"): string {
   const slug =
     service.slug ??
     (service.name.endsWith("-service") ? service.name.slice(0, -"-service".length) : service.name);
-  return service.databaseName ?? `microservice_scapfold_${slug.replaceAll("-", "_")}`;
+  return service.databaseName ?? `${toDatabaseIdentifier(databaseBase)}_${toDatabaseIdentifier(slug)}`;
 }
 
 function findMongooseImporters(serviceDirectory: string): string[] {
@@ -840,7 +840,7 @@ function planDatabaseEnable(
     );
   }
 
-  const databaseName = databaseNameFor(service);
+  const databaseName = databaseNameFor(service, registry.databaseBase);
   const surgeryContext = {
     serviceName: service.name,
     schemaVarName: schemaVarName(service),
@@ -958,7 +958,7 @@ function planDatabaseDisable(
   const surgeryContext = {
     serviceName: service.name,
     schemaVarName: schemaVarName(service),
-    databaseName: databaseNameFor(service),
+    databaseName: databaseNameFor(service, registry.databaseBase),
   };
 
   const targets: ReadonlyArray<{

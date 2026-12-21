@@ -9,7 +9,8 @@ const serviceNameSchema = z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
 const serviceSlugSchema = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const routePrefixSchema = z.string().regex(/^\/api\/v1\/[a-z0-9-]+$/);
 const envKeySchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
-const databaseNameSchema = z.string().regex(/^microservice_scapfold_[a-z0-9_]+$/);
+const databaseBaseSchema = z.string().regex(/^[a-z][a-z0-9_]*$/);
+const databaseNameSchema = databaseBaseSchema;
 
 export const registeredServiceSchema = z
   .object({
@@ -109,7 +110,8 @@ export const serviceRegistrySchema = z
           });
         }
       }),
-    services: z.array(registeredServiceSchema).min(1),
+      databaseBase: databaseBaseSchema.optional(),
+      services: z.array(registeredServiceSchema).min(1),
   })
   .superRefine((registry, context) => {
     const gateways = registry.services.filter((service) => service.type === "gateway");

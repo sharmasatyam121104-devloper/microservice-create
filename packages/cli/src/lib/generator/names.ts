@@ -46,6 +46,21 @@ export function toEntityName(value: string): string {
   return normalized;
 }
 
+export function toDatabaseIdentifier(value: string): string {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+  if (!normalized) return "app";
+  return /^[0-9]/.test(normalized) ? `db_${normalized}` : normalized;
+}
+
+export function serviceDatabaseName(databaseBase: string, serviceBase: string): string {
+  return `${toDatabaseIdentifier(databaseBase)}_${toDatabaseIdentifier(serviceBase)}`;
+}
+
 export function isAuthServiceName(input: string): boolean {
   const normalizedInput = input.trim().toLowerCase();
   return normalizedInput === "auth" || normalizedInput === "auth-service";
@@ -59,7 +74,7 @@ export function serviceShortName(service: RegisteredService): string {
       : service.name;
 }
 
-export function normalizeServiceName(input: string): ServiceNameDetails {
+export function normalizeServiceName(input: string, databaseName?: string): ServiceNameDetails {
   const normalizedInput = input.trim().toLowerCase();
 
   if (!/^[a-z][a-z0-9-]*$/.test(normalizedInput)) {
@@ -86,6 +101,6 @@ export function normalizeServiceName(input: string): ServiceNameDetails {
     directory: `apps/services/${name}`,
     routePrefix: `/api/v1/${baseName}`,
     envKey: `${toUpperSnakeCase(name)}_URL`,
-    databaseName: `microservice_scapfold_${baseName.replaceAll("-", "_")}`,
+    databaseName: databaseName ?? `microservice_scapfold_${toDatabaseIdentifier(baseName)}`,
   };
 }

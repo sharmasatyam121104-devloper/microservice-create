@@ -1,6 +1,7 @@
 ﻿import net from "node:net";
 import tls from "node:tls";
 import { URL } from "node:url";
+import { toDatabaseIdentifier } from "./names.js";
 
 export type EnvUrlKey = "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL";
 
@@ -22,16 +23,15 @@ const SPECS: Record<EnvUrlKey, PromptSpec> = {
   MONGODB_URI: {
     key: "MONGODB_URI",
     label: "MONGODB_URI",
-    example: "mongodb+srv://user:pass@cluster0.xxx.mongodb.net/mydb",
-    defaultValue: "mongodb://127.0.0.1:27017/microservice_scapfold",
+    example: "mongodb+srv://user:pass@cluster0.xxx.mongodb.net",
+    defaultValue: "mongodb://127.0.0.1:27017",
     validate: (v) => v.startsWith("mongodb://") || v.startsWith("mongodb+srv://"),
   },
   DATABASE_URL: {
     key: "DATABASE_URL",
     label: "DATABASE_URL",
-    example: "postgresql://user:pass@host:5432/mydb",
-    defaultValue:
-      "postgresql://postgres:postgres@127.0.0.1:5432/microservice_scapfold?schema=public",
+    example: "postgresql://user:pass@host:5432?schema=public",
+    defaultValue: "postgresql://postgres:postgres@127.0.0.1:5432?schema=public",
     validate: (v) => v.startsWith("postgresql://") || v.startsWith("postgres://"),
   },
   REDIS_URL: {
@@ -69,6 +69,92 @@ export function validateEnvUrl(key: EnvUrlKey, value: string): boolean {
 
 export function defaultEnvUrl(key: EnvUrlKey): string {
   return SPECS[key].defaultValue;
+}
+
+interface DatabaseUrlParts {
+  readonly protocol: string;
+  readonly credentials: string;
+  readonly host: string;
+  readonly path: string;
+  readonly search: string;
+}
+
+function parseDatabaseUrlParts(value: string): DatabaseUrlParts | undefined {
+  try {
+    const parsed = new URL(value);
+    const credentials = parsed.username
+      ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@`
+      : "";
+
+    return {
+      protocol: parsed.protocol,
+      credentials,
+      host: parsed.host,
+      path: parsed.pathname.replace(/\/+$/, ""),
+      search: parsed.search,
+    };
+  } catch {
+    const match = value.match(/^([a-z][a-z+0-9.-]*:\/\/)([^/?#]+)(\/[^?#]*)?(\?[^#]*)?$/i);
+    if (!match) return undefined;
+    const authority = match[2] ?? "";
+    const atIndex = authority.lastIndexOf("@");
+
+    return {
+      protocol: match[1],
+      credentials: atIndex >= 0 ? authority.slice(0, atIndex + 1) : "",
+      host: atIndex >= 0 ? authority.slice(atIndex + 1) : authority,
+      path: (match[3] ?? "").replace(/\/+$/, ""),
+      search: match[4] ?? "",
+    };
+  }
+}
+
+export function splitDatabaseFromUrl(value: string): {
+  serverUrl: string;
+  databaseName?: string;
+} {
+  const parts = parseDatabaseUrlParts(value);
+
+  if (!parts) {
+    return { serverUrl: value.replace(/\/+$/, ""), databaseName: undefined };
+  }
+
+  const databaseName =
+    parts.path.length > 1 ? decodeURIComponent(parts.path.slice(1)) : undefined;
+  const serverUrl = `${parts.protocol}//${parts.credentials}${parts.host}${parts.search}`;
+
+  return { serverUrl, databaseName };
+}
+
+export function withDatabaseName(
+  key: EnvUrlKey,
+  serverUrl: string,
+  databaseName: string,
+): string {
+  const parts = parseDatabaseUrlParts(serverUrl);
+  const identifier = toDatabaseIdentifier(databaseName);
+
+  if (!parts) {
+    return `${serverUrl.replace(/\/+$/, "")}/${identifier}`;
+  }
+
+  let search = parts.search;
+  if (key === "DATABASE_URL" && !/[?&]schema=/.test(search)) {
+    search = search ? `${search}&schema=public` : "?schema=public";
+  }
+
+  return `${parts.protocol}//${parts.credentials}${parts.host}/${identifier}${search}`;
+}
+
+export function databaseBaseFromUrl(value: string | undefined, fallback: string): string {
+  if (!value) return toDatabaseIdentifier(fallback);
+  const { databaseName } = splitDatabaseFromUrl(value);
+  return toDatabaseIdentifier(databaseName ?? fallback);
+}
+
+export function postgresAdminUrl(connectionString: string): string {
+  const { serverUrl } = splitDatabaseFromUrl(connectionString);
+  return withDatabaseName("DATABASE_URL", serverUrl, "postgres");
 }
 
 function parseHostPort(
@@ -149,6 +235,7 @@ export interface ResolveEnvUrlOptions {
   readonly log: LogFn;
   readonly providedValue?: string;
   readonly existingValue?: string;
+  readonly reuseLabel?: string;
   readonly skipPrompt: boolean;
   readonly isTTY: boolean;
   readonly checkConnection?: boolean;
@@ -186,7 +273,7 @@ export async function resolveEnvUrl(options: ResolveEnvUrlOptions): Promise<stri
 
   if (options.skipPrompt || !options.isTTY || !options.ask) {
     if (options.existingValue) {
-      options.log(`[OK] Existing ${options.key} reused from root .env`);
+      options.log(`[OK] Existing ${options.reuseLabel ?? options.key} reused`);
       return options.existingValue;
     }
     const value = spec.defaultValue;
@@ -196,13 +283,13 @@ export async function resolveEnvUrl(options: ResolveEnvUrlOptions): Promise<stri
 
   if (options.existingValue) {
     options.log(
-      `[INFO] ${options.key} already set in root .env: ${maskUrl(options.existingValue)}`,
+      `[INFO] ${options.reuseLabel ?? options.key} already set: ${maskUrl(options.existingValue)}`,
     );
     const answer = (
       await options.ask(`[INFO] Press Enter to reuse, or type new ${options.key}: `)
     ).trim();
     if (answer === "") {
-      options.log(`[OK] Existing ${options.key} reused from root .env`);
+      options.log(`[OK] Existing ${options.reuseLabel ?? options.key} reused`);
       return options.existingValue;
     }
     return await promptForValidUrl(options, answer);
@@ -270,7 +357,7 @@ function friendlyName(key: EnvUrlKey): string {
   }
 }
 
-export function readEnvValueFromContent(content: string, key: EnvUrlKey): string | undefined {
+export function readEnvValueFromContent(content: string, key: EnvUrlKey | string): string | undefined {
   const match = content.match(new RegExp(`^${key}=(.*)$`, "m"));
   if (!match) return undefined;
   const raw = match[1].trim();

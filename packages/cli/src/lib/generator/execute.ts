@@ -12,6 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createColorizer } from "../console/colors.js";
 import type { ArtifactPlan } from "./artifacts.js";
+import { ensurePostgresDatabase } from "./postgres-database.js";
 import type { GenerationPlan } from "./plan.js";
 
 export type RunCommand = (args: string[], description: string) => void;
@@ -159,6 +160,16 @@ export function applyGeneration(plan: GenerationPlan, options: ApplyOptions): vo
       ["install", "--no-audit", "--no-fund"],
       "Installing dependencies for the new workspace",
     );
+
+    if (plan.database === "prisma" && plan.databaseUrl) {
+      ensurePostgresDatabase({
+        connectionString: plan.databaseUrl,
+        databaseName: plan.details.databaseName,
+        root: plan.paths.root,
+        log: options.log,
+        colors: options.colors,
+      });
+    }
 
     if (plan.database === "prisma") {
       const schema = `${plan.details.directory}/prisma/schema.prisma`;

@@ -5,6 +5,7 @@
     "assignmentStart": 4004,
     "end": 4010
   },
+  "databaseBase": "{{databaseBase}}",
   "services": [
     {
       "name": "api-gateway",

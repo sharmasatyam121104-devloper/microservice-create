@@ -7,6 +7,7 @@ import {
   generateArtifact,
   generateService,
   isArtifactType,
+  loadRegistry,
   parseDatabase,
   promptDatabase,
   resolveWorkspacePaths,
@@ -15,13 +16,22 @@ import {
 } from "../lib/generator/index.js";
 import { shouldUseColor } from "../lib/console/colors.js";
 import {
-  resolveEnvUrl,
+  databaseBaseFromUrl,
+  defaultEnvUrl,
+  maskUrl,
   readEnvValueFromContent,
-  ensureMongoDatabaseName,
-  ensurePostgresDatabaseName,
+  resolveEnvUrl,
+  splitDatabaseFromUrl,
+  withDatabaseName,
   type EnvPromptValues,
+  type EnvUrlKey,
 } from "../lib/generator/env-prompts.js";
-import { normalizeServiceName } from "../lib/generator/names.js";
+import {
+  normalizeServiceName,
+  serviceDatabaseName,
+  toDatabaseIdentifier,
+} from "../lib/generator/names.js";
+import { projectNameFromDirectory } from "../lib/project/create.js";
 import { createInteractiveSession } from "../lib/project/wizard.js";
 
 interface GenerateInvocation {
@@ -230,31 +240,61 @@ export const generateCommand: Command = {
       const workspaceRoot = resolveWorkspacePaths(context.cwd).root;
       const rootEnvPath = path.join(workspaceRoot, ".env");
       const rootEnvContent = existsSync(rootEnvPath) ? readFileSync(rootEnvPath, "utf8") : "";
+      const registry = loadRegistry(path.join(workspaceRoot, "service-registry.json"));
       const session = !skipEnvPrompt && context.isTTY ? createInteractiveSession() : undefined;
       let envValues: EnvPromptValues | undefined;
+      let generatedDatabaseName: string | undefined;
+      let databaseBase: string | undefined;
       try {
         const ask = session?.ask;
-        const dbKey = database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL";
-        const dbUrlRaw = await resolveEnvUrl({
+        const dbKey: EnvUrlKey = database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL";
+        const shortName = normalizeServiceName(name).baseName;
+        const rootDbRaw = readEnvValueFromContent(rootEnvContent, dbKey);
+        const fallbackBase = toDatabaseIdentifier(projectNameFromDirectory(workspaceRoot));
+
+        if (registry.databaseBase) {
+          databaseBase = toDatabaseIdentifier(registry.databaseBase);
+        } else if (rootDbRaw !== undefined && splitDatabaseFromUrl(rootDbRaw).databaseName) {
+          databaseBase = databaseBaseFromUrl(rootDbRaw, fallbackBase);
+          log(`[INFO] Using the existing database name in root .env as the base: ${databaseBase}.`);
+        } else {
+          databaseBase = fallbackBase;
+        }
+
+        const serviceDbName = serviceDatabaseName(databaseBase, shortName);
+        const serverUrl = rootDbRaw
+          ? splitDatabaseFromUrl(rootDbRaw).serverUrl
+          : defaultEnvUrl(dbKey);
+        const defaultServiceUrl = withDatabaseName(dbKey, serverUrl, serviceDbName);
+        log(`[INFO] ${shortName} database: ${serviceDbName}`);
+
+        let dbUrl = await resolveEnvUrl({
           key: dbKey,
           ask,
           log,
           providedValue: optionalString(
             invocation.options[database === "mongodb" ? "mongodb-uri" : "database-url"],
           ),
-          existingValue: readEnvValueFromContent(rootEnvContent, dbKey),
+          existingValue: defaultServiceUrl,
+          reuseLabel: `${dbKey} for ${shortName}`,
           skipPrompt: skipEnvPrompt,
           isTTY: context.isTTY,
         });
-        const serviceDbName = normalizeServiceName(name).databaseName;
-        const normalizedDb =
-          database === "mongodb"
-            ? ensureMongoDatabaseName(dbUrlRaw, serviceDbName)
-            : ensurePostgresDatabaseName(dbUrlRaw, serviceDbName);
-        const dbUrl = normalizedDb.value;
-        if (normalizedDb.changed) {
+        const finalDbName = splitDatabaseFromUrl(dbUrl).databaseName;
+        if (!finalDbName) {
+          dbUrl = withDatabaseName(dbKey, dbUrl, serviceDbName);
+          generatedDatabaseName = serviceDbName;
           log(`[INFO] Database name added to ${dbKey}: /${serviceDbName}`);
+          log(`[OK] Database for ${shortName}: ${serviceDbName}`);
+        } else {
+          generatedDatabaseName = toDatabaseIdentifier(finalDbName);
+          if (generatedDatabaseName !== serviceDbName) {
+            log(`[OK] Custom ${dbKey} used for ${shortName}: ${maskUrl(dbUrl)}`);
+          } else {
+            log(`[OK] Database for ${shortName}: ${serviceDbName}`);
+          }
         }
+
         const redisUrl = await resolveEnvUrl({
           key: "REDIS_URL",
           ask,
@@ -281,6 +321,8 @@ export const generateCommand: Command = {
           dryRun,
           skipNpm: skipVerify,
           envValues,
+          databaseName: generatedDatabaseName,
+          databaseBase,
         },
         {
           cwd: context.cwd,

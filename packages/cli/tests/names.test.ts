@@ -10,7 +10,7 @@ import {
 
 describe("normalizeServiceName", () => {
   it("adds the -service suffix and derives every identifier", () => {
-    expect(normalizeServiceName("billing")).toEqual({
+    expect(normalizeServiceName("billing", "my_app_billing")).toEqual({
       name: "billing-service",
       baseName: "billing",
       slug: "billing",
@@ -18,7 +18,7 @@ describe("normalizeServiceName", () => {
       directory: "apps/services/billing-service",
       routePrefix: "/api/v1/billing",
       envKey: "BILLING_SERVICE_URL",
-      databaseName: "microservice_scapfold_billing",
+      databaseName: "my_app_billing",
     });
   });
 

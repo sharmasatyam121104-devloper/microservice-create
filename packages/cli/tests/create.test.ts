@@ -213,9 +213,9 @@ describe("createProject", () => {
 
     expect(existsSync(path.join(cwd, "kept", "package.json"))).toBe(true);
     expect(existsSync(path.join(cwd, "kept", ".env"))).toBe(true);
-    expect(readFileSync(path.join(cwd, "kept", ".env"), "utf8")).toContain(
-      "mongodb://localhost:27017/kept-database",
-    );
+    const keptEnv = readFileSync(path.join(cwd, "kept", ".env"), "utf8");
+    expect(keptEnv).toContain("MONGODB_URI=mongodb://localhost:27017");
+    expect(keptEnv).not.toContain("kept-database");
     expect(logs.join("\n")).toContain(
       "[WARN] Install failed. Project files are saved. Run npm install manually",
     );

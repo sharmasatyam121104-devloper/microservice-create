@@ -8,12 +8,21 @@ import {
   type ServiceRegistry,
 } from "@microservice-scapfold/config";
 import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
-import { isAuthServiceName, normalizeServiceName, type ServiceNameDetails } from "./names.js";
+import {
+  isAuthServiceName,
+  normalizeServiceName,
+  serviceDatabaseName,
+  toDatabaseIdentifier,
+  type ServiceNameDetails,
+} from "./names.js";
 import {
   dockerEnvKeyFor,
   isLocalHostUrl,
+  readEnvValueFromContent,
   removeEnvKey,
+  splitDatabaseFromUrl,
   upsertEnvContent,
+  withDatabaseName,
   type EnvPromptValues,
   type EnvUrlKey,
 } from "./env-prompts.js";
@@ -25,6 +34,7 @@ import {
 } from "./render.js";
 import { resolveTemplateRoot, serviceTemplateFilesFor } from "./templates.js";
 import {
+  dockerServiceEnvKey,
   dockerfilePaths,
   readRootPackageJson,
   updateComposeFiles,
@@ -42,6 +52,8 @@ export interface GenerateServiceInput {
   readonly dryRun: boolean;
   readonly skipNpm?: boolean;
   readonly envValues?: EnvPromptValues;
+  readonly databaseName?: string;
+  readonly databaseBase?: string;
 }
 
 export interface GenerationPlan {
@@ -53,6 +65,7 @@ export interface GenerationPlan {
   readonly auth: boolean;
   readonly serviceDirectory: string;
   readonly registry: ServiceRegistry;
+  readonly databaseUrl?: string;
   readonly generatedFiles: ReadonlyMap<string, string>;
   readonly modifications: ReadonlyMap<string, string>;
 }
@@ -141,9 +154,16 @@ function selectedPort(registry: ServiceRegistry, requestedPort: number | undefin
 
 export function planGeneration(input: GenerateServiceInput, cwd: string): GenerationPlan {
   const paths = resolveWorkspacePaths(cwd);
-  const details = normalizeServiceName(input.name);
-  const auth = isAuthServiceName(input.name);
   const registry = loadRegistry(paths.registryPath);
+  const baseDetails = normalizeServiceName(input.name);
+  const databaseBase = toDatabaseIdentifier(
+    input.databaseBase ?? registry.databaseBase ?? "microservice_scapfold",
+  );
+  const details = normalizeServiceName(
+    input.name,
+    input.databaseName ?? serviceDatabaseName(databaseBase, baseDetails.baseName),
+  );
+  const auth = isAuthServiceName(input.name);
 
   if (registry.services.some((service) => service.name === details.name)) {
     throw new Error(`Service "${details.name}" already exists in the registry.`);
@@ -188,6 +208,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
 
   const updatedRegistryResult = serviceRegistrySchema.safeParse({
     ...registry,
+    databaseBase,
     services: [...registry.services, newService],
   });
 
@@ -251,9 +272,12 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     const rootEnvPath = path.join(paths.root, ".env");
     if (existsSync(rootEnvPath)) {
       let rootEnv = readFileSync(rootEnvPath, "utf8");
-        for (const [key, value] of Object.entries(input.envValues)) {
-          if (!value) continue;
-          const envKey = key as EnvUrlKey;
+
+      for (const [key, value] of Object.entries(input.envValues)) {
+        if (!value) continue;
+        const envKey = key as EnvUrlKey;
+
+        if (envKey === "REDIS_URL") {
           rootEnv = upsertEnvContent(rootEnv, envKey, value);
           rootEnv = removeEnvKey(rootEnv, `${String(envKey)}_LOCAL`);
           if (isLocalHostUrl(value)) {
@@ -261,20 +285,41 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
           } else {
             rootEnv = upsertEnvContent(rootEnv, dockerEnvKeyFor(envKey), value);
           }
+          continue;
         }
-        modifications.set(rootEnvPath, rootEnv);
-      }
-      const serviceEnvPath = path.join(serviceDirectory, ".env");
-      const serviceEnv = generatedFiles.get(serviceEnvPath);
-      if (serviceEnv) {
-        let next = serviceEnv;
-        for (const [key, value] of Object.entries(input.envValues)) {
-          if (value) {
-            next = upsertEnvContent(next, key as EnvUrlKey, value);
-          }
+
+        rootEnv = upsertEnvContent(rootEnv, envKey, splitDatabaseFromUrl(value).serverUrl);
+        rootEnv = removeEnvKey(rootEnv, `${String(envKey)}_LOCAL`);
+
+        const serviceDockerKey = dockerServiceEnvKey(newService, envKey);
+        const genericDockerValue = readEnvValueFromContent(rootEnv, dockerEnvKeyFor(envKey));
+
+        if (genericDockerValue) {
+          const dockerServerUrl = splitDatabaseFromUrl(genericDockerValue).serverUrl;
+          rootEnv = upsertEnvContent(
+            rootEnv,
+            serviceDockerKey,
+            withDatabaseName(envKey, dockerServerUrl, details.databaseName),
+          );
+        } else {
+          rootEnv = removeEnvKey(rootEnv, serviceDockerKey);
         }
-        generatedFiles.set(serviceEnvPath, next);
       }
+
+      modifications.set(rootEnvPath, rootEnv);
+    }
+
+    const serviceEnvPath = path.join(serviceDirectory, ".env");
+    const serviceEnv = generatedFiles.get(serviceEnvPath);
+    if (serviceEnv) {
+      let next = serviceEnv;
+      for (const [key, value] of Object.entries(input.envValues)) {
+        if (value) {
+          next = upsertEnvContent(next, key as EnvUrlKey, value);
+        }
+      }
+      generatedFiles.set(serviceEnvPath, next);
+    }
   }
 
   for (const dockerfilePath of dockerfilePaths(paths, updatedRegistry)) {
@@ -298,6 +343,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     auth,
     serviceDirectory,
     registry: updatedRegistry,
+    databaseUrl: input.envValues?.[input.database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL"],
     generatedFiles,
     modifications,
   };

@@ -11,6 +11,7 @@ import {
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { serviceRegistrySchema } from "@microservice-scapfold/config";
+import { toDatabaseIdentifier } from "../generator/names.js";
 import { renderTemplate, replaceMarkedBlocks } from "../generator/render.js";
 import {
   dockerfilePaths,
@@ -20,9 +21,10 @@ import {
 import type { LogFunction, RunCommand } from "../generator/execute.js";
 import { createNpmRunner } from "../generator/execute.js";
 import {
-  upsertEnvContent,
   ensureGitignoreHasEnv,
   removeEnvKey,
+  splitDatabaseFromUrl,
+  upsertEnvContent,
   type EnvPromptValues,
 } from "../generator/env-prompts.js";
 import {
@@ -38,6 +40,7 @@ export interface CreateProjectInput {
   readonly git: boolean;
   readonly dryRun: boolean;
   readonly envValues?: EnvPromptValues;
+  readonly databaseBase?: string;
 }
 
 export interface CreateProjectDependencies {
@@ -77,6 +80,7 @@ export function projectNameFromDirectory(directory: string): string {
 function projectTemplateContext(name: string): Record<string, string | number | boolean> {
   return {
     projectName: name,
+    databaseBase: toDatabaseIdentifier(name),
     projectDescription: "Microservices project created with microservice-create.",
   };
 }
@@ -98,7 +102,10 @@ function applyEnvValues(content: string, envValues: EnvPromptValues | undefined)
   let next = content;
   for (const [key, value] of Object.entries(envValues)) {
     if (value) {
-      next = upsertEnvContent(next, key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL", value);
+      const envKey = key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL";
+      const finalValue =
+        envKey === "REDIS_URL" ? value : splitDatabaseFromUrl(value).serverUrl;
+      next = upsertEnvContent(next, envKey, finalValue);
     }
   }
   // When user chose one DB, drop the other DB key to avoid confusion.
@@ -176,6 +183,21 @@ function refreshWorkspaceManifests(targetDirectory: string): void {
       "utf8",
     );
   }
+}
+
+function writeDatabaseBase(targetDirectory: string, databaseBase: string): void {
+  const registryPath = path.join(targetDirectory, "service-registry.json");
+  const registrySource = JSON.parse(readFileSync(registryPath, "utf8")) as unknown;
+  const registryResult = serviceRegistrySchema.safeParse({
+    ...(typeof registrySource === "object" && registrySource !== null ? registrySource : {}),
+    databaseBase,
+  });
+
+  if (!registryResult.success) {
+    throw new Error("The generated project has an invalid service-registry.json.");
+  }
+
+  writeFileSync(registryPath, `${JSON.stringify(registryResult.data, null, 2)}\n`, "utf8");
 }
 
 function formatTopLevelTargets(targets: readonly string[]): string[] {
@@ -320,6 +342,7 @@ export function createProject(
     }
 
     refreshWorkspaceManifests(targetDirectory);
+    writeDatabaseBase(targetDirectory, toDatabaseIdentifier(input.databaseBase ?? input.name));
 
     if (!environmentExists) {
       const exampleContent = readFileSync(path.join(targetDirectory, ".env.example"), "utf8");

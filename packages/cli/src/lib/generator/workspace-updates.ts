@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { RegisteredService, ServiceRegistry } from "@microservice-scapfold/config";
-import { serviceShortName } from "./names.js";
+import { serviceShortName, toUpperSnakeCase } from "./names.js";
 import { replaceMarkedBlocks } from "./render.js";
 
 export interface WorkspacePaths {
@@ -35,6 +35,13 @@ export function dockerfilePaths(paths: WorkspacePaths, registry: ServiceRegistry
     .filter((dockerfilePath) => existsSync(dockerfilePath));
 }
 
+export function dockerServiceEnvKey(
+  service: RegisteredService,
+  key: "MONGODB_URI" | "DATABASE_URL",
+): string {
+  return `DOCKER_${key}_${toUpperSnakeCase(serviceShortName(service))}`;
+}
+
 function renderGeneratedServiceBlock(service: RegisteredService): string {
   const hasDatabase = service.hasDatabase === true;
   const hasRedis = service.hasRedis === true;
@@ -46,8 +53,8 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
     ...(hasDatabase
       ? [
           service.databaseProvider === "prisma"
-            ? `    # DATABASE_URL: \${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}\n    DATABASE_URL: \${DOCKER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}`
-            : `    # MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}\n    MONGODB_URI: \${DOCKER_MONGODB_URI:-mongodb://mongo:27017/${databaseName}}`,
+            ? `    # DATABASE_URL: \${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}\n    DATABASE_URL: \${${dockerServiceEnvKey(service, "DATABASE_URL")}:-postgresql://postgres:postgres@postgres:5432/${databaseName}?schema=public}`
+            : `    # MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}\n    MONGODB_URI: \${${dockerServiceEnvKey(service, "MONGODB_URI")}:-mongodb://mongo:27017/${databaseName}}`,
         ]
       : []),
     ...(hasRedis
@@ -227,20 +234,59 @@ export function updateRootScripts(
   return `${JSON.stringify({ ...packageJson, scripts }, null, 2)}\n`;
 }
 
+function replaceOrAppendMarkedBlock(
+  source: string,
+  blockName: string,
+  replacement: string,
+  filePath: string,
+): string {
+  if (source.includes(`# BEGIN ${blockName}`)) {
+    return replaceMarkedBlocks(source, blockName, replacement, filePath);
+  }
+
+  const body = replacement.trim();
+  const block = [`# BEGIN ${blockName}`, ...(body ? [body] : []), `# END ${blockName}`].join("\n");
+  return `${source.trimEnd()}\n${block}\n`;
+}
+
 export function updateRootEnvironmentExample(
   paths: WorkspacePaths,
   registry: ServiceRegistry,
 ): string {
-  const lines = registry.services
+  const gatewayLines = registry.services
     .filter((service) => service.type === "service" && typeof service.envKey === "string")
     .sort((left, right) => left.port - right.port)
     .map((service) => `${service.envKey}=http://127.0.0.1:${service.port}`)
     .join("\n");
+  const databaseLines = registry.services
+    .filter(
+      (service) =>
+        service.type === "service" && service.hasDatabase && typeof service.databaseName === "string",
+    )
+    .sort((left, right) => left.port - right.port)
+    .map((service) => {
+      const key = service.databaseProvider === "prisma" ? "DATABASE_URL" : "MONGODB_URI";
+      const dockerKey = dockerServiceEnvKey(service, key);
+      const url =
+        key === "DATABASE_URL"
+          ? `postgresql://postgres:postgres@postgres:5432/${String(service.databaseName)}?schema=public`
+          : `mongodb://mongo:27017/${String(service.databaseName)}`;
 
-  return replaceMarkedBlocks(
-    readFileSync(paths.rootEnvExamplePath, "utf8"),
+      return `# ${dockerKey}=${url}`;
+    })
+    .join("\n");
+  const source = readFileSync(paths.rootEnvExamplePath, "utf8");
+  const withGateway = replaceMarkedBlocks(
+    source,
     "GENERATED GATEWAY SERVICE URLS",
-    lines,
+    gatewayLines,
+    paths.rootEnvExamplePath,
+  );
+
+  return replaceOrAppendMarkedBlock(
+    withGateway,
+    "GENERATED SERVICE DATABASE URLS",
+    databaseLines,
     paths.rootEnvExamplePath,
   );
 }
