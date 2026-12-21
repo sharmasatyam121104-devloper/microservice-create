@@ -91,7 +91,7 @@ export function ensurePostgresDatabase(
   if (!/^[a-z][a-z0-9_]*$/.test(identifier)) {
     options.log(
       colors.yellow(
-        `[WARN] Could not create database ${identifier} automatically. Create it manually: CREATE DATABASE ${identifier};`,
+        `[WARN] Database ${identifier} does not exist and could not be created automatically. Run in Postgres: CREATE DATABASE ${identifier};`,
       ),
     );
     return { status: "error", message: "Invalid database name." };
@@ -141,7 +141,7 @@ export function ensurePostgresDatabase(
   } else {
     options.log(
       colors.yellow(
-        `[WARN] Could not create database ${identifier} automatically. Create it manually: CREATE DATABASE ${identifier};`,
+        `[WARN] Database ${identifier} does not exist and could not be created automatically. Run in Postgres: CREATE DATABASE ${identifier};`,
       ),
     );
   }

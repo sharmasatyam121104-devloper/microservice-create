@@ -17,8 +17,10 @@ import {
 } from "./names.js";
 import {
   dockerEnvKeyFor,
-  isLocalHostUrl,
+  generateJwtSecret,
+  isUsableJwtSecret,
   readEnvValueFromContent,
+  readJwtSecretFromContent,
   removeEnvKey,
   splitDatabaseFromUrl,
   upsertEnvContent,
@@ -66,6 +68,7 @@ export interface GenerationPlan {
   readonly serviceDirectory: string;
   readonly registry: ServiceRegistry;
   readonly databaseUrl?: string;
+  readonly jwtSecretGenerated: boolean;
   readonly generatedFiles: ReadonlyMap<string, string>;
   readonly modifications: ReadonlyMap<string, string>;
 }
@@ -280,11 +283,6 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
         if (envKey === "REDIS_URL") {
           rootEnv = upsertEnvContent(rootEnv, envKey, value);
           rootEnv = removeEnvKey(rootEnv, `${String(envKey)}_LOCAL`);
-          if (isLocalHostUrl(value)) {
-            rootEnv = removeEnvKey(rootEnv, dockerEnvKeyFor(envKey));
-          } else {
-            rootEnv = upsertEnvContent(rootEnv, dockerEnvKeyFor(envKey), value);
-          }
           continue;
         }
 
@@ -322,6 +320,33 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     }
   }
 
+  let jwtSecretGenerated = false;
+
+  if (auth) {
+    const rootEnvPath = path.join(paths.root, ".env");
+    const serviceEnvPath = path.join(serviceDirectory, ".env");
+    const serviceEnv = generatedFiles.get(serviceEnvPath);
+    const rootEnv =
+      modifications.get(rootEnvPath) ??
+      (existsSync(rootEnvPath) ? readFileSync(rootEnvPath, "utf8") : undefined);
+    const existingSecret = rootEnv !== undefined ? readJwtSecretFromContent(rootEnv) : undefined;
+    const secret = isUsableJwtSecret(existingSecret) ? existingSecret : generateJwtSecret();
+    jwtSecretGenerated = !isUsableJwtSecret(existingSecret);
+
+    if (jwtSecretGenerated) {
+      modifications.set(
+        rootEnvPath,
+        rootEnv !== undefined
+          ? upsertEnvContent(rootEnv, "JWT_SECRET", secret)
+          : `JWT_SECRET=${secret}\n`,
+      );
+    }
+
+    if (serviceEnv !== undefined) {
+      generatedFiles.set(serviceEnvPath, upsertEnvContent(serviceEnv, "JWT_SECRET", secret));
+    }
+  }
+
   for (const dockerfilePath of dockerfilePaths(paths, updatedRegistry)) {
     modifications.set(
       dockerfilePath,
@@ -344,6 +369,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
     serviceDirectory,
     registry: updatedRegistry,
     databaseUrl: input.envValues?.[input.database === "mongodb" ? "MONGODB_URI" : "DATABASE_URL"],
+    jwtSecretGenerated,
     generatedFiles,
     modifications,
   };

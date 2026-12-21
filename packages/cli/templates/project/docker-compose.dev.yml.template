@@ -9,10 +9,6 @@ services:
     ports:
       - "5432:5432"
 
-  redis:
-    ports:
-      - "6379:6379"
-
   # BEGIN GENERATED DEV SERVICES
   # END GENERATED DEV SERVICES
 

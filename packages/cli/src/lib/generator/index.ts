@@ -135,6 +135,10 @@ export function generateService(
     colors: colors.enabled,
   });
 
+  if (plan.jwtSecretGenerated) {
+    log("[OK] JWT_SECRET generated");
+  }
+
   for (const line of formatSuccessLines(plan)) {
     log(line);
   }

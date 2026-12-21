@@ -102,8 +102,10 @@ describe("createProject", () => {
 
     const environment = readFileSync(path.join(target, ".env"), "utf8");
     const jwtSecret = environment.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
-    expect(jwtSecret).toMatch(/^[0-9a-f]{96}$/);
+    expect(jwtSecret).toMatch(/^[0-9a-f]{64}$/);
     expect(jwtSecret).not.toBe("dev-only-jwt-secret-change-me-before-production");
+    expect(logs.join("\n")).toContain("[OK] JWT_SECRET generated");
+    expect(logs.join("\n")).not.toContain(jwtSecret);
 
     const readme = readFileSync(path.join(target, "README.md"), "utf8");
     expect(readme).toContain("# freshproj");
@@ -159,6 +161,28 @@ describe("createProject", () => {
 
     expect(result.applied).toBe(true);
     expect(readFileSync(path.join(cwd, ".env"), "utf8")).toBe(originalEnvironment);
+  });
+
+  it("replaces a placeholder JWT secret in an existing .env", () => {
+    const cwd = createTemporaryDirectory();
+    const logs: string[] = [];
+    writeFileSync(
+      path.join(cwd, ".env"),
+      "JWT_SECRET=dev-only-jwt-secret-change-me-before-production\nCUSTOM_VALUE=preserved\n",
+    );
+
+    createProject(
+      { name: "incurrent", directory: cwd, install: false, git: false, dryRun: false },
+      { cwd, log: (text) => logs.push(text) },
+    );
+
+    const updated = readFileSync(path.join(cwd, ".env"), "utf8");
+    const jwtSecret = updated.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
+    expect(jwtSecret).toMatch(/^[0-9a-f]{64}$/);
+    expect(updated).not.toContain("change-me");
+    expect(updated).toContain("CUSTOM_VALUE=preserved");
+    expect(logs.join("\n")).toContain("[OK] JWT_SECRET generated");
+    expect(logs.join("\n")).not.toContain(jwtSecret);
   });
 
   it("runs install and git steps through the injected runners", () => {

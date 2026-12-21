@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
@@ -22,6 +21,9 @@ import type { LogFunction, RunCommand } from "../generator/execute.js";
 import { createNpmRunner } from "../generator/execute.js";
 import {
   ensureGitignoreHasEnv,
+  generateJwtSecret,
+  isUsableJwtSecret,
+  readJwtSecretFromContent,
   removeEnvKey,
   splitDatabaseFromUrl,
   upsertEnvContent,
@@ -347,15 +349,31 @@ export function createProject(
     if (!environmentExists) {
       const exampleContent = readFileSync(path.join(targetDirectory, ".env.example"), "utf8");
       const environmentContent = applyEnvValues(
-        environmentWithJwtSecret(exampleContent, randomBytes(48).toString("hex")),
+        environmentWithJwtSecret(exampleContent, generateJwtSecret()),
         input.envValues,
       );
       writeFileSync(environmentPath, environmentContent, "utf8");
       written.push(environmentPath);
-    } else if (input.envValues) {
-      const updated = applyEnvValues(readFileSync(environmentPath, "utf8"), input.envValues);
+      log("[OK] JWT_SECRET generated");
+    } else {
+      const currentEnvironment = readFileSync(environmentPath, "utf8");
+      let updated = currentEnvironment;
+      const secretGenerated = !isUsableJwtSecret(readJwtSecretFromContent(currentEnvironment));
+
+      if (secretGenerated) {
+        updated = upsertEnvContent(updated, "JWT_SECRET", generateJwtSecret());
+      }
+
+      if (input.envValues) {
+        updated = applyEnvValues(updated, input.envValues);
+      }
+
       if (updated !== existingEnvironment) {
         writeFileSync(environmentPath, updated, "utf8");
+      }
+
+      if (secretGenerated) {
+        log("[OK] JWT_SECRET generated");
       }
     }
 

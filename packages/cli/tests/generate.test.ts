@@ -327,6 +327,36 @@ describe("planGeneration", () => {
     expect(generatedFile(plan, "src/routes/index.ts")).toContain("authRouter");
     expect(generatedFile(plan, "package.json")).toContain('"jsonwebtoken": "9.0.3"');
     expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET");
+
+    const rootEnv = modifiedFile(plan, ".env");
+    const authEnv = generatedFile(plan, ".env");
+    const rootSecret = rootEnv.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
+    const authSecret = authEnv.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
+    expect(plan.jwtSecretGenerated).toBe(true);
+    expect(rootSecret).toMatch(/^[0-9a-f]{64}$/);
+    expect(authSecret).toBe(rootSecret);
+    expect(authEnv).not.toContain("replace-with-a-long-random-secret");
+  });
+
+  it("reuses an existing root JWT secret for the auth service", () => {
+    const root = createFixtureWorkspace();
+    writeFileSync(
+      path.join(root, ".env"),
+      "JWT_SECRET=user-provided-custom-secret\nCUSTOM_VALUE=preserved\n",
+    );
+
+    const plan = planGeneration(
+      { name: "auth", database: "mongodb", exposeInDev: true, dryRun: true },
+      root,
+    );
+
+    expect(plan.jwtSecretGenerated).toBe(false);
+    expect(modifiedFile(plan, ".env")).toBe("");
+    expect(generatedFile(plan, ".env")).toContain("JWT_SECRET=user-provided-custom-secret");
+    expect(generatedFile(plan, ".env")).not.toContain("replace-with-a-long-random-secret");
+    expect(readFileSync(path.join(root, ".env"), "utf8")).toBe(
+      "JWT_SECRET=user-provided-custom-secret\nCUSTOM_VALUE=preserved\n",
+    );
   });
 });
 
@@ -510,6 +540,7 @@ describe("generateService", () => {
     expect(output).toContain(
       '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"',
     );
+    expect(plain).toContain("CREATE DATABASE microservice_scapfold_orders;");
     expect(plain).toContain(
       "npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma",
     );

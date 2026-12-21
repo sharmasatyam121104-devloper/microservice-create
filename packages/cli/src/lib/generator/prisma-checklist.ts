@@ -25,7 +25,9 @@ export function formatPrismaChecklist(plan: GenerationPlan, colors: Colorizer): 
     colors.yellow("   Example: If password is 1234, then:"),
     `   ${colors.cyan(exampleUrl)}`,
     "",
-    "4. Create Database if not exists:",
+    "4. Create the database if it does not exist:",
+    `   ${colors.cyan(`CREATE DATABASE ${database};`)}`,
+    `   ${colors.yellow("Run it with Docker Postgres:")}`,
     `   ${colors.cyan(
       `docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE ${database};"`,
     )}`,

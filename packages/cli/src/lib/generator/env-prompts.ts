@@ -1,9 +1,39 @@
-﻿import net from "node:net";
+﻿import { randomBytes } from "node:crypto";
+import net from "node:net";
 import tls from "node:tls";
 import { URL } from "node:url";
 import { toDatabaseIdentifier } from "./names.js";
 
 export type EnvUrlKey = "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL";
+
+const JWT_PLACEHOLDER_PATTERN =
+  /(change[-_ ]?me|changeme|replace[-_ ]?with|your[-_ ]?secret|secret[-_ ]?here|dev[-_ ]?only|placeholder|example)/i;
+
+export function generateJwtSecret(): string {
+  return randomBytes(32).toString("hex");
+}
+
+function stripQuotes(value: string): string {
+  return value.trim().replace(/^["']|["']$/g, "").trim();
+}
+
+export function readJwtSecretFromContent(content: string): string | undefined {
+  const match = content.match(/^\s*JWT_SECRET\s*=\s*(.*)$/m);
+  if (!match) return undefined;
+  const value = stripQuotes(match[1] ?? "");
+  return value.length > 0 ? value : undefined;
+}
+
+export function isUsableJwtSecret(value: string | undefined): value is string {
+  if (!value) return false;
+  const normalized = stripQuotes(value);
+  if (!normalized) return false;
+  return (
+    !JWT_PLACEHOLDER_PATTERN.test(normalized) &&
+    !normalized.includes("<") &&
+    !normalized.includes("YOUR_")
+  );
+}
 
 export interface EnvPromptValues {
   readonly MONGODB_URI?: string;
@@ -444,8 +474,6 @@ export function dockerEnvKeyFor(key: EnvUrlKey | string): string {
       return "DOCKER_MONGODB_URI";
     case "DATABASE_URL":
       return "DOCKER_DATABASE_URL";
-    case "REDIS_URL":
-      return "DOCKER_REDIS_URL";
     default:
       return `DOCKER_${key}`;
   }

@@ -189,7 +189,12 @@ export function applyGeneration(plan: GenerationPlan, options: ApplyOptions): vo
 
         if (/does not exist|P1003|database .*not found/i.test(output)) {
           const createCommand = `docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE ${plan.details.databaseName};"`;
-          options.log(colors.yellow(`⚠ Database ${plan.details.databaseName} does not exist.`));
+          options.log(
+            colors.yellow(
+              `⚠ Database ${plan.details.databaseName} does not exist. Create it in Postgres first:`,
+            ),
+          );
+          options.log(colors.yellow(`  CREATE DATABASE ${plan.details.databaseName};`));
           options.log(colors.yellow(`  ${createCommand}`));
         } else {
           options.log(
