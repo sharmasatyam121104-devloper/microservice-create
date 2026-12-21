@@ -15,9 +15,9 @@ npm install
 npm run dev:all
 ```
 
-Already inside the folder you want to use? Run `npx microservice-create create .`. The dot means "scaffold here": the current folder name becomes the project name, invalid names are normalized to lowercase-with-hyphens, and the prompt shows `Project name [my-app-2]:`. Pressing Enter accepts it. Success output starts with `npm run dev:all` �?" there is no useless `cd .`.
+Already inside the folder you want to use? Run `npx microservice-create create .`. The dot means "scaffold here": the current folder name becomes the project name, invalid names are normalized to lowercase-with-hyphens, and the prompt shows `Project name [my-app-2]:`. Pressing Enter accepts it. Success output starts with `npm run dev:all`; there is no useless `cd .`.
 
-During `create`, the CLI first asks which DB the first service will use, then asks only for that DB URL plus `REDIS_URL`, and writes them into `.env`. Press Enter to accept the localhost default.
+During `create`, after the interactive project prompts, the CLI asks which DB the first service will use, then asks only for that DB URL plus `REDIS_URL`, and writes them into `.env`. Press Enter to accept the localhost default.
 
 ```text
 [INFO] Which database will your first service use?
@@ -63,7 +63,7 @@ npx microservice-create generate service auth --db prisma
 
 During `generate service ...`, the CLI asks only for the selected DB URL and `REDIS_URL` (examples shown). If the root `.env` already has the URL, it reuses it and prints `[OK] Existing REDIS_URL reused from root .env` (press Enter to reuse, or type a new URL to replace). URLs are validated (`mongodb://`/`mongodb+srv://`, `postgresql://`/`postgres://`, `redis://`/`rediss://`) and checked with a short connection probe; failures warn but do not stop generation. Flags: `--mongodb-uri`, `--database-url`, `--redis-url`, `--skip-env-prompt`.
 
-MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Normal services ship an empty router, controller, service, and model starter (Mongoose only) for you to fill in; they get `GET /health`, `GET /ready`, DB/Redis/cache helpers, and no auth code. Only `generate service auth` uses the auth template with bcrypt, JWT access/refresh tokens, httpOnly cookies, and `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout`. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
+MongoDB uses `MONGODB_URI` with Mongoose. Prisma uses `DATABASE_URL` with `prisma/schema.prisma`. Normal services ship an empty router, blank controller and service starters, and a basic model starter (Mongoose model for MongoDB, Prisma model in `prisma/schema.prisma` for PostgreSQL) for you to fill in; they get `GET /health`, `GET /ready`, DB/Redis/cache helpers, and no auth code. Only `generate service auth` uses the auth template with bcrypt, JWT access/refresh tokens, httpOnly cookies, and `/api/v1/auth/register`, `/login`, `/refresh`, and `/logout`. The generated service `.env` holds DB and Redis settings; the root `.env` keeps the random `JWT_SECRET`.
 
 Redis is compulsory. Each service installs `redis`, creates `src/lib/redis.ts` and `src/lib/cache.ts`, writes `REDIS_URL="redis://localhost:6379"`, connects the database first and Redis second, and refuses to start if Redis is unavailable:
 
@@ -71,7 +71,7 @@ Redis is compulsory. Each service installs `redis`, creates `src/lib/redis.ts` a
 [ERROR] Redis connection failed, server will not start. Please run Redis on localhost:6379
 ```
 
-`GET /health` returns `database`, `redis`, and `status`. `docker-compose.yml` includes `mongo`, `postgres`, and `redis:7`.
+A service's `GET /health` returns `database`, `redis`, and `status`; the gateway `GET /health` reports gateway status and `GET /ready` checks every registered service. `docker-compose.yml` includes `mongo`, `postgres`, and `redis:7`.
 
 ### Prisma checklist (short)
 
@@ -109,11 +109,11 @@ With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on ht
 
 - The `microservice-create` CLI: `create`, `generate`, `list`, `info`, `dev`, `stop`, `status`, `build`, `test`, `validate`, `doctor`, plus a plugin system.
 - Project templates that turn `microservice-create create` into a full npm-workspaces monorepo.
-- Service templates that turn `microservice-create generate` into a working, tested, Dockerized service with a gateway route.
+- Service templates that turn `microservice-create generate` into a scaffolded, tested, Dockerized service with a gateway route.
 - Shared framework packages:
 
-| Package                               | Purpose                                                             |
-| ------------------------------------- | ------------------------------------------------------------------- |
+| Package                             | Purpose                                                             |
+| ----------------------------------- | ------------------------------------------------------------------- |
 | `@microservice-create/config`       | Environment loading, validation, byte-size parsing, workspace paths |
 | `@microservice-create/errors`       | Error classes, normalization, Express error middleware              |
 | `@microservice-create/logger`       | Pino logger factory, HTTP logger, redaction, file rotation          |
@@ -125,7 +125,7 @@ With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on ht
 | `@microservice-create/telemetry`    | Opt-in OpenTelemetry tracing (disabled by default)                  |
 
 - A reference API gateway (`apps/api-gateway`) that every created project receives.
-- A single-page documentation site at [`docs/index.html`](docs/index.html) covering Quick Start, CLI commands, auth, architecture, folder structure, and FAQ.
+- A single-page documentation site at [`docs/index.html`](https://github.com/sharmasatyam121104-devloper/microservice-create/blob/main/docs/index.html) covering Quick Start, CLI commands, auth, architecture, folder structure, and FAQ.
 
 ## Repository structure
 
@@ -133,7 +133,7 @@ With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on ht
 microservice-create/
   packages/
     cli/                 # microservice-create: source, tests, templates/, scaffold/
-    config/              # @microservice-create/config (published with the CLI)
+    config/              # @microservice-create/config (bundled inside the CLI package)
     database/            # shared framework packages (consumed from source
     errors/              #   by created projects, private to this repo)
     http-client/
@@ -160,7 +160,7 @@ Created projects are built from two sources: the **scaffold** (a packaged copy o
 
 New projects pin the `eslint` → `file-entry-cache` → `flat-cache` → `cacheable` chain with `overrides` so a fresh install keeps `hookified@1.15.1`/`2.2.0` instead of pulling `hookified@3.3.0`, which requires Node `>=22.18.0`.
 
-MongoDB and Docker are optional here; they are only needed by data-owning services in projects you create.
+Every generated service needs its own database (MongoDB with Mongoose or PostgreSQL with Prisma) and Redis; start whichever services you generate. Docker is optional for local development.
 
 ## Development
 
@@ -194,7 +194,9 @@ Inside this repository, `microservice-create create` copies directly from the wo
 
 ## Publishing
 
-`microservice-create` ships `dist`, `templates`, and `scaffold` (see `files` in `packages/cli/package.json`). Its only npm dependency is `@microservice-create/config`.
+`microservice-create` ships `dist`, `templates`, and `scaffold` (see `files` in `packages/cli/package.json`). `@microservice-create/config` is bundled inside the CLI package, so only `microservice-create` is published.
+
+During `prepack`, `scripts/prepare-cli-bundle.mjs` stages a real copy of `@microservice-create/config` (plus its runtime dependencies `dotenv` and `zod`) under `packages/cli/node_modules/@microservice-create/config`, and `bundledDependencies` includes that copy in the tarball. `postpack` removes the staged copy with `--clean`.
 
 ```powershell
 # 1. Verify everything
@@ -204,16 +206,14 @@ npm test
 npm run build:all
 npm run build:scaffold
 
-# 2. Inspect what will be uploaded
+# 2. Inspect what will be uploaded (prepack refreshes the scaffold and stages bundled config)
 npm pack --dry-run --workspace microservice-create
-npm pack --dry-run --workspace @microservice-create/config
 
-# 3. Publish the dependency first, then the CLI
-npm publish --workspace @microservice-create/config
+# 3. Publish the CLI only
 npm publish --workspace microservice-create
 ```
 
-The remaining framework packages are intentionally `private: true`; created projects consume them from source, never from the registry.
+`@microservice-create/config` is not published separately. The remaining framework packages are intentionally `private: true`; created projects consume them from source, never from the registry.
 
 ## CLI quick start
 
@@ -226,7 +226,7 @@ npm run install:all
 npm run dev:all
 
 # Generate a service with a gateway route, tests, and Docker files:
-npm run generate:service -- billing
+npm run generate:service -- billing --db mongodb
 
 # Manage the stack:
 npm run msc -- status
@@ -237,36 +237,36 @@ CLI plugins: drop a `microservice.plugins.json` into the project root (see the A
 
 ## Documentation
 
-The complete documentation site lives at [docs/index.html](docs/index.html) — open it directly in a browser. It covers Quick Start, all CLI commands, the auth guide, gateway architecture, the generated folder tree and the FAQ.
+The complete documentation site lives at [docs/index.html](https://github.com/sharmasatyam121104-devloper/microservice-create/blob/main/docs/index.html) — open it directly in a browser. It covers Quick Start, all CLI commands, the auth guide, gateway architecture, the generated folder tree and the FAQ.
 
 ## Known limitations
 
 - `npm audit` reports moderate vulnerabilities in the development toolchain (through ESLint). They do not ship in runtime images because dev dependencies are excluded with `npm ci --omit=dev`. `npm audit fix --force` proposes an invalid downgrade of ESLint, so it was not applied.
 - Generated services are a foundation only. The auth template covers registration, login, bcrypt hashing, JWT access/refresh tokens, and cookie handling; sessions and multi-factor authentication are still not included.
-- The local MongoDB container in generated projects has no authentication and is intended only for local development.
+- The local MongoDB and PostgreSQL containers in generated projects use development-only settings and are intended only for local development.
 
 ## Production hardening still required
 
 Before deploying generated projects to production:
 
-1. Use a managed MongoDB deployment or a hardened self-hosted cluster with authentication, TLS, backups, and least-privilege users.
+1. Use a managed database deployment or a hardened self-hosted PostgreSQL/MongoDB with authentication, TLS, backups, and least-privilege users.
 2. Store secrets in a secret manager, not in `.env` files or images.
 3. Put the gateway behind a trusted reverse proxy or load balancer with TLS and configure `TRUST_PROXY` correctly.
 4. Replace the permissive local CORS settings with explicit allowed origins.
 5. Implement authentication and authorization in the auth service and protect service-to-service calls.
-6. Add network policies or private networking so internal services and MongoDB are not publicly reachable.
+6. Add network policies or private networking so internal services and databases are not publicly reachable.
 7. Configure centralized log collection, alerting, metrics, and tracing. The `@microservice-create/telemetry` package provides opt-in OpenTelemetry tracing (`initTelemetry`), but a collector and instrumentation wiring still have to be configured.
 8. Tune the default per-service rate limits (`RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`) per client and endpoint, and add request quotas where needed.
 9. Add dependency scanning, image scanning, and a patched base image update process.
 10. Add backup and restore tests for every database.
-11. Review MongoDB indexes and query performance under realistic load.
+11. Review database indexes and query performance under realistic load.
 12. Add CI checks for install, typecheck, lint, test, build, and container scanning.
 
 ## Troubleshooting
 
-**`npm run dev:all` exits because MongoDB is not reachable**
+**`npm run dev:all` exits because a database or Redis is not reachable**
 
-Generated data services require MongoDB. Start MongoDB locally (Windows service, local process, or `npm run docker:dev` inside the created project) before running the stack. The gateway itself does not need MongoDB.
+Generated services require their database and Redis. Start MongoDB or PostgreSQL and Redis (or run `npm run docker:dev` inside the created project) before running the stack. The gateway itself does not need a database or Redis.
 
 **A shared package change is not picked up by a running service**
 
