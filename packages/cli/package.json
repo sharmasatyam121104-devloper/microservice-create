@@ -1,6 +1,6 @@
 {
   "name": "microservice-create",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI to create and manage microservice-create projects and services.",
   "author": "Satyam Sharma",
   "repository": "https://github.com/sharmasatyam121104-devloper/microservice-create.git",
