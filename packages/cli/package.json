@@ -2,6 +2,10 @@
   "name": "microservice-create",
   "version": "0.1.0",
   "description": "CLI to create and manage microservice-create projects and services.",
+  "author": "Satyam Sharma",
+  "repository": "https://github.com/sharmasatyam121104-devloper/microservice-create.git",
+  "homepage": "https://github.com/sharmasatyam121104-devloper/microservice-create",
+  "bugs": "https://github.com/sharmasatyam121104-devloper/microservice-create/issues",
   "type": "module",
   "bin": {
     "microservice-create": "./dist/bin.js"
@@ -23,12 +27,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm --prefix ../.. run build:scaffold",
+    "prepack": "npm --prefix ../.. run build:scaffold && node ../../scripts/prepare-cli-bundle.mjs",
+    "postpack": "node ../../scripts/prepare-cli-bundle.mjs --clean",
     "test": "vitest run"
   },
   "dependencies": {
     "@microservice-create/config": "0.1.0"
   },
+  "bundledDependencies": [
+    "@microservice-create/config"
+  ],
   "engines": {
     "node": ">=22.15.0"
   },

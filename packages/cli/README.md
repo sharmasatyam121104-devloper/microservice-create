@@ -4,8 +4,20 @@ CLI to create and manage microservice-create projects and services.
 
 ## Quick Start
 
+One-off run with npx:
+
 ```bash
 npx microservice-create create my-app
+cd my-app
+npm install
+npm run dev
+```
+
+Or install globally:
+
+```bash
+npm install -g microservice-create
+microservice-create create my-app
 cd my-app
 npm install
 npm run dev
@@ -48,11 +60,11 @@ The package ships three directories:
 - `templates/` — project, service, module, and artifact templates.
 - `scaffold/` — the packaged workspace source (`scripts/`, `packages/`, `apps/api-gateway`, root config files) that `create` copies into new projects.
 
-Its only npm dependency is [`@microservice-create/config`](https://www.npmjs.com/package/@microservice-create/config).
+The CLI uses [`@microservice-create/config`](https://github.com/sharmasatyam121104-devloper/microservice-create/tree/main/packages/config), which is bundled inside this package and is not published separately.
 
 ## Requirements
 
 - Node.js 22 LTS (`>=22.15.0`, verified with `22.17.0`; Node 20 LTS is not supported by current dependencies)
 - npm >= 10
 
-See the repository README and [`docs/index.html`](../../docs/index.html) for full documentation.
+See the [repository README](https://github.com/sharmasatyam121104-devloper/microservice-create#readme) and [`docs/index.html`](https://github.com/sharmasatyam121104-devloper/microservice-create/blob/main/docs/index.html) for full documentation.
