@@ -1,10 +1,10 @@
 import cors from "cors";
 import express, { type Request, type Response } from "express";
 import helmet from "helmet";
-import { parseByteSize } from "@microservice-scapfold/config";
-import { createHttpLogger, createLogger, type Logger } from "@microservice-scapfold/logger";
-import { createBodySizeLimit, createRateLimiter } from "@microservice-scapfold/security";
-import type { HealthResponse } from "@microservice-scapfold/shared-types";
+import { parseByteSize } from "@microservice-create/config";
+import { createHttpLogger, createLogger, type Logger } from "@microservice-create/logger";
+import { createBodySizeLimit, createRateLimiter } from "@microservice-create/security";
+import type { HealthResponse } from "@microservice-create/shared-types";
 import { getDatabaseStatus, isDatabaseReady } from "./config/database.js";
 import { env } from "./config/env.js";
 import { getRedisStatus, isRedisReady } from "./lib/redis.js";

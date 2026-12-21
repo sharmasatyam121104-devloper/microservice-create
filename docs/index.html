@@ -351,7 +351,7 @@ npm run dev:all</code></pre>
                 <p class="warn-line">Put the same password in <code>DATABASE_URL</code>:</p>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>DATABASE_URL="postgresql://postgres:1234@localhost:5433/microservice_scapfold_orders?schema=public"</code></pre>
+                  <pre><code>DATABASE_URL="postgresql://postgres:1234@localhost:5433/microservice_create_orders?schema=public"</code></pre>
                 </div>
               </div>
 
@@ -359,7 +359,7 @@ npm run dev:all</code></pre>
                 <strong>4. Create database if it does not exist</strong>
                 <div class="code">
                   <button class="copy-btn" type="button">Copy</button>
-                  <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"</code></pre>
+                  <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_create_orders;"</code></pre>
                 </div>
               </div>
 
@@ -380,7 +380,7 @@ npm run dev:all</code></pre>
               </div>
 
               <p class="warn-line">
-                Skipping steps 4 and 5 causes “Database microservice_scapfold_orders does not exist”
+                Skipping steps 4 and 5 causes “Database microservice_create_orders does not exist”
                 or “The table public.User does not exist”.
               </p>
             </div>
@@ -698,12 +698,12 @@ docker run -p 4011:4011 \
               </details>
 
               <details>
-                <summary>I get “Database microservice_scapfold_auth does not exist”.</summary>
+                <summary>I get “Database microservice_create_auth does not exist”.</summary>
                 <div class="answer">
                   <p>Create it first, then push the schema.</p>
                   <div class="code">
                     <button class="copy-btn" type="button">Copy</button>
-                    <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_auth;"</code></pre>
+                    <pre><code>docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_create_auth;"</code></pre>
                   </div>
                 </div>
               </details>

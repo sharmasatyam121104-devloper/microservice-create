@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { ApiSuccessResponse, PaginatedResult } from "@microservice-scapfold/shared-types";
+import type { ApiSuccessResponse, PaginatedResult } from "@microservice-create/shared-types";
 import {
   create{{modulePascal}}Schema,
   {{moduleCamel}}IdParamsSchema,

@@ -52,7 +52,7 @@ function createWorkspaceFixture(options: FixtureOptions = {}): string {
           {
             name: "api-gateway",
             type: "gateway",
-            packageName: "@microservice-scapfold/api-gateway",
+            packageName: "@microservice-create/api-gateway",
             directory: serviceDirectory,
             port: 4000,
             internalUrl: "http://api-gateway:4000",
@@ -119,7 +119,7 @@ describe("build and test commands", () => {
     const capture = createCapturedIo();
 
     const exitCode = await run({
-      argv: ["build", "--workspace", "@microservice-scapfold/user-service"],
+      argv: ["build", "--workspace", "@microservice-create/user-service"],
       cwd: root,
       io: capture.io,
     });
@@ -127,7 +127,7 @@ describe("build and test commands", () => {
     expect(exitCode).toBe(0);
     expect(spawnMock).toHaveBeenCalledWith(
       "npm",
-      ["run", "build", "--workspace", "@microservice-scapfold/user-service"],
+      ["run", "build", "--workspace", "@microservice-create/user-service"],
       expect.objectContaining({ cwd: root }),
     );
   });

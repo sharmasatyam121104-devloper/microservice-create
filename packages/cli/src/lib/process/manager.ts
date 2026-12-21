@@ -6,7 +6,7 @@ import {
   serviceRegistryFileName,
   serviceRegistrySchema,
   type ServiceRegistry,
-} from "@microservice-scapfold/config";
+} from "@microservice-create/config";
 
 /** Loads and validates the registry directly from a known workspace root. */
 function loadRegistryFromRoot(root: string): ServiceRegistry {

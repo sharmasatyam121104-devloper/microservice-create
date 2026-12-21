@@ -13,11 +13,11 @@
     "postinstall": "prisma generate"{{/ifPrismaDependency}}
   },
   "dependencies": {
-    "@microservice-scapfold/config": "0.1.0",
-    "@microservice-scapfold/errors": "0.1.0",
-    "@microservice-scapfold/logger": "0.1.0",
-    "@microservice-scapfold/security": "0.1.0",
-    "@microservice-scapfold/shared-types": "0.1.0",
+    "@microservice-create/config": "0.1.0",
+    "@microservice-create/errors": "0.1.0",
+    "@microservice-create/logger": "0.1.0",
+    "@microservice-create/security": "0.1.0",
+    "@microservice-create/shared-types": "0.1.0",
     "bcrypt": "6.0.0",
     "cookie-parser": "1.4.7",
     "cors": "2.8.6",

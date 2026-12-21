@@ -4,7 +4,7 @@ import {
   findWorkspaceRoot,
   loadServiceRegistry,
   type ServiceRegistry,
-} from "@microservice-scapfold/config";
+} from "@microservice-create/config";
 import type { CliIo, Command } from "../command.js";
 import { formatTable } from "../format.js";
 import {

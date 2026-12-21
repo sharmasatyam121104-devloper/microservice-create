@@ -1,4 +1,4 @@
-import { loadServiceRegistry } from "@microservice-scapfold/config";
+import { loadServiceRegistry } from "@microservice-create/config";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/run.js";
 import { createCapturedIo, stderrText, stdoutText } from "./helpers.js";

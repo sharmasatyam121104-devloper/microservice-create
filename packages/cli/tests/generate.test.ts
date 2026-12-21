@@ -46,7 +46,7 @@ function createFixtureWorkspace(): string {
           {
             name: "api-gateway",
             type: "gateway",
-            packageName: "@microservice-scapfold/api-gateway",
+            packageName: "@microservice-create/api-gateway",
             directory: "apps/api-gateway",
             port: 4000,
             internalUrl: "http://api-gateway:4000",
@@ -183,7 +183,7 @@ describe("planGeneration", () => {
     registry.services.push({
       name: "billing-service",
       type: "service",
-      packageName: "@microservice-scapfold/billing-service",
+      packageName: "@microservice-create/billing-service",
       directory: "apps/services/billing-service",
       port: 4004,
       internalUrl: "http://billing-service:4004",
@@ -500,7 +500,7 @@ describe("generateService", () => {
 
     const rootPackageJson = readJson<{ scripts: Record<string, string> }>(root, "package.json");
     expect(rootPackageJson.scripts["dev:billing"]).toBe(
-      "node scripts/show-service-urls.mjs billing && npm run dev --workspace @microservice-scapfold/billing-service",
+      "node scripts/show-service-urls.mjs billing && npm run dev --workspace @microservice-create/billing-service",
     );
 
     const compose = readFileSync(path.join(root, "docker-compose.yml"), "utf8");
@@ -512,9 +512,9 @@ describe("generateService", () => {
     expect(commands.map((args) => args.join(" "))).toEqual([
       "install --no-audit --no-fund",
       "run build:packages",
-      "run typecheck --workspace @microservice-scapfold/billing-service",
-      "run build --workspace @microservice-scapfold/billing-service",
-      "run test --workspace @microservice-scapfold/billing-service",
+      "run typecheck --workspace @microservice-create/billing-service",
+      "run build --workspace @microservice-create/billing-service",
+      "run test --workspace @microservice-create/billing-service",
     ]);
 
     expect(logs.join("\n")).toContain("Created billing-service.");
@@ -540,9 +540,9 @@ describe("generateService", () => {
       "install --no-audit --no-fund",
       "npx prisma generate --schema=apps/services/orders-service/prisma/schema.prisma",
       "run build:packages",
-      "run typecheck --workspace @microservice-scapfold/orders-service",
-      "run build --workspace @microservice-scapfold/orders-service",
-      "run test --workspace @microservice-scapfold/orders-service",
+      "run typecheck --workspace @microservice-create/orders-service",
+      "run build --workspace @microservice-create/orders-service",
+      "run test --workspace @microservice-create/orders-service",
     ]);
 
     const manifest = readJson<{ scripts: Record<string, string> }>(
@@ -565,7 +565,7 @@ describe("generateService", () => {
         tryRunCommand: (args) => {
           tryCommands.push(args);
           return {
-            output: 'Error: P1003: Database "microservice_scapfold_orders" does not exist.',
+            output: 'Error: P1003: Database "microservice_create_orders" does not exist.',
             exitCode: 1,
           };
         },
@@ -590,9 +590,9 @@ describe("generateService", () => {
     expect(output).toContain("\u001b[33m📦 Prisma Setup - Do these steps:");
     expect(output).toContain("\u001b[36mdocker ps");
     expect(output).toContain(
-      '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"',
+      '\u001b[33m  docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_create_orders;"',
     );
-    expect(plain).toContain("CREATE DATABASE microservice_scapfold_orders;");
+    expect(plain).toContain("CREATE DATABASE microservice_create_orders;");
     expect(plain).toContain(
       "npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma",
     );

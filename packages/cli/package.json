@@ -1,7 +1,7 @@
 {
   "name": "microservice-create",
   "version": "0.1.0",
-  "description": "CLI to create and manage microservice-scapfold projects and services.",
+  "description": "CLI to create and manage microservice-create projects and services.",
   "type": "module",
   "bin": {
     "microservice-create": "./dist/bin.js"
@@ -26,7 +26,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@microservice-scapfold/config": "0.1.0"
+    "@microservice-create/config": "0.1.0"
   },
   "engines": {
     "node": ">=22.15.0"

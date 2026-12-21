@@ -14,7 +14,7 @@ describe("normalizeServiceName", () => {
       name: "billing-service",
       baseName: "billing",
       slug: "billing",
-      packageName: "@microservice-scapfold/billing-service",
+      packageName: "@microservice-create/billing-service",
       directory: "apps/services/billing-service",
       routePrefix: "/api/v1/billing",
       envKey: "BILLING_SERVICE_URL",
@@ -58,7 +58,7 @@ describe("serviceShortName", () => {
       serviceShortName({
         name: "api-gateway",
         type: "gateway",
-        packageName: "@microservice-scapfold/api-gateway",
+        packageName: "@microservice-create/api-gateway",
         directory: "apps/api-gateway",
         port: 4000,
         internalUrl: "http://api-gateway:4000",
@@ -71,7 +71,7 @@ describe("serviceShortName", () => {
       serviceShortName({
         name: "user-service",
         type: "service",
-        packageName: "@microservice-scapfold/user-service",
+        packageName: "@microservice-create/user-service",
         directory: "apps/services/user-service",
         port: 4002,
         internalUrl: "http://user-service:4002",
@@ -79,7 +79,7 @@ describe("serviceShortName", () => {
         envKey: "USER_SERVICE_URL",
         slug: "users",
         hasDatabase: true,
-        databaseName: "microservice_scapfold_user",
+        databaseName: "microservice_create_user",
         exposeInDev: true,
       }),
     ).toBe("user");

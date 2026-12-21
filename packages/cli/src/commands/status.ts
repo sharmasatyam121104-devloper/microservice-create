@@ -1,4 +1,4 @@
-import { findWorkspaceRoot } from "@microservice-scapfold/config";
+import { findWorkspaceRoot } from "@microservice-create/config";
 import type { Command } from "../command.js";
 import { formatTable } from "../format.js";
 import { collectStatus } from "../lib/process/manager.js";

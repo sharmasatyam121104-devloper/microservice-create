@@ -6,7 +6,7 @@ import {
   findWorkspaceRoot,
   type RegisteredService,
   type ServiceRegistry,
-} from "@microservice-scapfold/config";
+} from "@microservice-create/config";
 import type { DatabaseProvider, DatabaseVariant } from "./auth-database.js";
 import {
   isAuthServiceName,
@@ -161,7 +161,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
   const registry = loadRegistry(paths.registryPath);
   const baseDetails = normalizeServiceName(input.name);
   const databaseBase = toDatabaseIdentifier(
-    input.databaseBase ?? registry.databaseBase ?? "microservice_scapfold",
+    input.databaseBase ?? registry.databaseBase ?? "microservice_create",
   );
   const details = normalizeServiceName(
     input.name,

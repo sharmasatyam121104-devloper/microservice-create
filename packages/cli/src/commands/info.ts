@@ -3,7 +3,7 @@ import {
   loadServiceRegistry,
   serviceRegistryFileName,
   type RegisteredService,
-} from "@microservice-scapfold/config";
+} from "@microservice-create/config";
 import path from "node:path";
 import { ArgumentError } from "../args.js";
 import type { Command } from "../command.js";

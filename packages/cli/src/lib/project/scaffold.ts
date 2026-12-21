@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findWorkspaceRoot } from "@microservice-scapfold/config";
+import { findWorkspaceRoot } from "@microservice-create/config";
 
 export interface ScaffoldEntry {
   readonly source: string;

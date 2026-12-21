@@ -16,7 +16,7 @@ export const registeredServiceSchema = z
   .object({
     name: serviceNameSchema,
     type: z.enum(["gateway", "service"]),
-    packageName: z.string().regex(/^@microservice-scapfold\/[a-z0-9-]+$/),
+    packageName: z.string().regex(/^@microservice-create\/[a-z0-9-]+$/),
     directory: z.string().regex(/^apps\/(?:api-gateway|services\/[a-z0-9-]+)$/),
     port: z.number().int().min(1).max(65535),
     internalUrl: z.url(),

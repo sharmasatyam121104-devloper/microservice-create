@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { BadRequestError, PayloadTooLargeError } from "@microservice-scapfold/errors";
+import { BadRequestError, PayloadTooLargeError } from "@microservice-create/errors";
 
 /**
  * Rejects requests whose Content-Length header exceeds the given byte limit

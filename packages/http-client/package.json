@@ -1,5 +1,5 @@
 {
-  "name": "@microservice-scapfold/http-client",
+  "name": "@microservice-create/http-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,8 +20,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@microservice-scapfold/errors": "0.1.0",
-    "@microservice-scapfold/security": "0.1.0",
+    "@microservice-create/errors": "0.1.0",
+    "@microservice-create/security": "0.1.0",
     "@types/express": "5.0.6",
     "express": "5.3.0"
   }

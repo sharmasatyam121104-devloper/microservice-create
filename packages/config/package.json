@@ -1,7 +1,7 @@
 {
-  "name": "@microservice-scapfold/config",
+  "name": "@microservice-create/config",
   "version": "0.1.0",
-  "description": "Environment loading, validation, and workspace helpers for microservice-scapfold projects.",
+  "description": "Environment loading, validation, and workspace helpers for microservice-create projects.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

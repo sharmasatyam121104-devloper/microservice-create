@@ -1,4 +1,4 @@
-import type { RegisteredService } from "@microservice-scapfold/config";
+import type { RegisteredService } from "@microservice-create/config";
 
 export interface ServiceNameDetails {
   readonly name: string;
@@ -97,10 +97,10 @@ export function normalizeServiceName(input: string, databaseName?: string): Serv
     name,
     baseName,
     slug: baseName,
-    packageName: `@microservice-scapfold/${name}`,
+    packageName: `@microservice-create/${name}`,
     directory: `apps/services/${name}`,
     routePrefix: `/api/v1/${baseName}`,
     envKey: `${toUpperSnakeCase(name)}_URL`,
-    databaseName: databaseName ?? `microservice_scapfold_${toDatabaseIdentifier(baseName)}`,
+    databaseName: databaseName ?? `microservice_create_${toDatabaseIdentifier(baseName)}`,
   };
 }

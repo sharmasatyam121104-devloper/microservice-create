@@ -1,4 +1,4 @@
-import { findWorkspaceRoot } from "@microservice-scapfold/config";
+import { findWorkspaceRoot } from "@microservice-create/config";
 import type { Command } from "../command.js";
 import { readRootPackageJson, runNpm } from "../lib/workspace-scripts.js";
 

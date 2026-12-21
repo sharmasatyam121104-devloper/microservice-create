@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { TooManyRequestsError } from "@microservice-scapfold/errors";
+import { TooManyRequestsError } from "@microservice-create/errors";
 import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit";
 
 export interface RateLimiterOptions {

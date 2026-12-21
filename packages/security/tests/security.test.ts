@@ -1,5 +1,5 @@
-import { createErrorHandler } from "@microservice-scapfold/errors";
-import type { ApiErrorResponse } from "@microservice-scapfold/shared-types";
+import { createErrorHandler } from "@microservice-create/errors";
+import type { ApiErrorResponse } from "@microservice-create/shared-types";
 import type { NextFunction, Request, Response } from "express";
 import express from "express";
 import request from "supertest";

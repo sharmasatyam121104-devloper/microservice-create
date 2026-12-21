@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import type { RegisteredService, ServiceRegistry } from "@microservice-scapfold/config";
+import type { RegisteredService, ServiceRegistry } from "@microservice-create/config";
 import { serviceShortName, toUpperSnakeCase } from "./names.js";
 import { replaceMarkedBlocks } from "./render.js";
 
@@ -46,7 +46,7 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
   const hasDatabase = service.hasDatabase === true;
   const hasRedis = service.hasRedis === true;
   const isAuth = service.name === "auth-service";
-  const databaseName = service.databaseName ?? `microservice_scapfold_${service.name}`;
+  const databaseName = service.databaseName ?? `microservice_create_${service.name}`;
   const environmentLines = [
     "    <<: *common-environment",
     `    PORT: "${service.port}"`,

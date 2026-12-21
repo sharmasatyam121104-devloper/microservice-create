@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
-import { createErrorHandler } from "@microservice-scapfold/errors";
-import { createRateLimiter } from "@microservice-scapfold/security";
+import { createErrorHandler } from "@microservice-create/errors";
+import { createRateLimiter } from "@microservice-create/security";
 import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";

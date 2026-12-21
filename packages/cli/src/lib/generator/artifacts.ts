@@ -4,7 +4,7 @@ import {
   serviceRegistrySchema,
   type RegisteredService,
   type ServiceRegistry,
-} from "@microservice-scapfold/config";
+} from "@microservice-create/config";
 import {
   disableAppDatabase,
   disableEnvDatabase,
@@ -168,7 +168,7 @@ function serviceContext(
     directory: service.directory,
     routePrefix: service.routePrefix ?? "",
     envKey: service.envKey ?? "",
-    databaseName: service.databaseName ?? `microservice_scapfold_${slug.replaceAll("-", "_")}`,
+    databaseName: service.databaseName ?? `microservice_create_${slug.replaceAll("-", "_")}`,
     port: service.port,
     hasDatabase,
     exposeInDev: service.exposeInDev ?? false,

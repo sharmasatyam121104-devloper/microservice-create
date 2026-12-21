@@ -26,7 +26,7 @@ function createTemporaryWorkspace(): string {
       {
         name: "api-gateway",
         type: "gateway",
-        packageName: "@microservice-scapfold/api-gateway",
+        packageName: "@microservice-create/api-gateway",
         directory: "apps/api-gateway",
         port: 45000,
         internalUrl: "http://api-gateway:45000",
@@ -36,7 +36,7 @@ function createTemporaryWorkspace(): string {
       {
         name: "auth-service",
         type: "service",
-        packageName: "@microservice-scapfold/auth-service",
+        packageName: "@microservice-create/auth-service",
         directory: "apps/services/auth-service",
         port: 45001,
         internalUrl: "http://auth-service:45001",
@@ -49,7 +49,7 @@ function createTemporaryWorkspace(): string {
       {
         name: "user-service",
         type: "service",
-        packageName: "@microservice-scapfold/user-service",
+        packageName: "@microservice-create/user-service",
         directory: "apps/services/user-service",
         port: 45002,
         internalUrl: "http://user-service:45002",
@@ -57,7 +57,7 @@ function createTemporaryWorkspace(): string {
         envKey: "USER_SERVICE_URL",
         slug: "users",
         hasDatabase: true,
-        databaseName: "microservice_scapfold_user",
+        databaseName: "microservice_create_user",
         exposeInDev: true,
       },
     ],
@@ -167,19 +167,19 @@ describe("resolveSelectedServices", () => {
       {
         name: "api-gateway",
         type: "gateway",
-        packageName: "@microservice-scapfold/api-gateway",
+        packageName: "@microservice-create/api-gateway",
         port: 4000,
       },
       {
         name: "auth-service",
         type: "service",
-        packageName: "@microservice-scapfold/auth-service",
+        packageName: "@microservice-create/auth-service",
         port: 4001,
       },
       {
         name: "user-service",
         type: "service",
-        packageName: "@microservice-scapfold/user-service",
+        packageName: "@microservice-create/user-service",
         port: 4002,
       },
     ],
@@ -187,15 +187,15 @@ describe("resolveSelectedServices", () => {
 
   it("matches short names, full names, and is case-insensitive", () => {
     expect(resolveSelectedServices(registry, ["auth"])).toEqual([
-      { name: "auth-service", packageName: "@microservice-scapfold/auth-service", port: 4001 },
+      { name: "auth-service", packageName: "@microservice-create/auth-service", port: 4001 },
     ]);
 
     expect(resolveSelectedServices(registry, ["USER-SERVICE"])).toEqual([
-      { name: "user-service", packageName: "@microservice-scapfold/user-service", port: 4002 },
+      { name: "user-service", packageName: "@microservice-create/user-service", port: 4002 },
     ]);
 
     expect(resolveSelectedServices(registry, ["gateway"])).toEqual([
-      { name: "api-gateway", packageName: "@microservice-scapfold/api-gateway", port: 4000 },
+      { name: "api-gateway", packageName: "@microservice-create/api-gateway", port: 4000 },
     ]);
   });
 

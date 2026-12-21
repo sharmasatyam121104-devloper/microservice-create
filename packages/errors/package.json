@@ -1,5 +1,5 @@
 {
-  "name": "@microservice-scapfold/errors",
+  "name": "@microservice-create/errors",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@microservice-scapfold/shared-types": "0.1.0",
+    "@microservice-create/shared-types": "0.1.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {

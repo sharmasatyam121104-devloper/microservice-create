@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, Request } from "express";
 import type { Logger } from "pino";
 import { ZodError } from "zod";
-import type { ApiErrorResponse } from "@microservice-scapfold/shared-types";
+import type { ApiErrorResponse } from "@microservice-create/shared-types";
 import { isAppError } from "./errors.js";
 
 export interface ErrorHandlerOptions {

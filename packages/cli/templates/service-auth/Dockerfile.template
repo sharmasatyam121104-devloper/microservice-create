@@ -23,11 +23,11 @@ COPY packages/ ./packages/
 COPY apps/services/{{serviceName}}/ ./apps/services/{{serviceName}}/
 
 # 4. Build karo - pehle shared packages, fir service
-RUN npm run build --workspace @microservice-scapfold/shared-types
-RUN npm run build --workspace @microservice-scapfold/config
-RUN npm run build --workspace @microservice-scapfold/errors
-RUN npm run build --workspace @microservice-scapfold/logger
-RUN npm run build --workspace @microservice-scapfold/security
+RUN npm run build --workspace @microservice-create/shared-types
+RUN npm run build --workspace @microservice-create/config
+RUN npm run build --workspace @microservice-create/errors
+RUN npm run build --workspace @microservice-create/logger
+RUN npm run build --workspace @microservice-create/security
 {{#ifPrismaDependency}}RUN npx prisma generate --schema=apps/services/{{serviceName}}/prisma/schema.prisma
 {{/ifPrismaDependency}}RUN npm run build --workspace {{packageName}}
 

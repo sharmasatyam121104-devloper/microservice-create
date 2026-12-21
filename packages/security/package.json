@@ -1,5 +1,5 @@
 {
-  "name": "@microservice-scapfold/security",
+  "name": "@microservice-create/security",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,7 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@microservice-scapfold/errors": "0.1.0",
+    "@microservice-create/errors": "0.1.0",
     "express-rate-limit": "8.7.2"
   },
   "peerDependencies": {

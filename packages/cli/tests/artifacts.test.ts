@@ -49,7 +49,7 @@ function createFixtureWorkspace(): string {
           {
             name: "api-gateway",
             type: "gateway",
-            packageName: "@microservice-scapfold/api-gateway",
+            packageName: "@microservice-create/api-gateway",
             directory: "apps/api-gateway",
             port: 4000,
             internalUrl: "http://api-gateway:4000",
@@ -152,7 +152,7 @@ function createLegacyServiceWorkspace(name = "audit"): string {
   registry.services.push({
     name: `${name}-service`,
     type: "service",
-    packageName: `@microservice-scapfold/${name}-service`,
+    packageName: `@microservice-create/${name}-service`,
     directory: `apps/services/${name}-service`,
     port: 4004,
     internalUrl: `http://${name}-service:4004`,
@@ -173,7 +173,7 @@ function createLegacyServiceWorkspace(name = "audit"): string {
     path.join(serviceDirectory, "package.json"),
     `${JSON.stringify(
       {
-        name: `@microservice-scapfold/${name}-service`,
+        name: `@microservice-create/${name}-service`,
         version: "0.1.0",
         type: "module",
         scripts: { typecheck: "tsc --noEmit", test: "vitest run" },
@@ -205,7 +205,7 @@ function createLegacyServiceWorkspace(name = "audit"): string {
     path.join(serviceDirectory, "src", "app.ts"),
     [
       'import express, { type Request, type Response } from "express";',
-      'import type { HealthResponse } from "@microservice-scapfold/shared-types";',
+      'import type { HealthResponse } from "@microservice-create/shared-types";',
       'import { env } from "./config/env.js";',
       "",
       "export function createApp() {",
@@ -344,8 +344,8 @@ describe("planArtifact - module", () => {
     expect(routes).toContain("apiRouter");
 
     expect(plan.verifySteps.map((step) => step.args.join(" "))).toEqual([
-      "run typecheck --workspace @microservice-scapfold/billing-service",
-      "run test --workspace @microservice-scapfold/billing-service",
+      "run typecheck --workspace @microservice-create/billing-service",
+      "run test --workspace @microservice-create/billing-service",
     ]);
     expect(plan.npmSteps).toHaveLength(0);
   });
@@ -843,7 +843,7 @@ describe("generateArtifact - database", () => {
     expect(billing?.databaseName).toBeUndefined();
 
     expect(readServiceFile(root, "docker-compose.yml")).not.toContain(
-      "microservice_scapfold_billing",
+      "microservice_create_billing",
     );
   });
 

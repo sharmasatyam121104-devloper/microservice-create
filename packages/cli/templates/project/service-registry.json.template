@@ -10,7 +10,7 @@
     {
       "name": "api-gateway",
       "type": "gateway",
-      "packageName": "@microservice-scapfold/api-gateway",
+      "packageName": "@microservice-create/api-gateway",
       "directory": "apps/api-gateway",
       "port": 4000,
       "internalUrl": "http://api-gateway:4000",

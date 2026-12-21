@@ -1,4 +1,4 @@
-import { loadServiceRegistry } from "@microservice-scapfold/config";
+import { loadServiceRegistry } from "@microservice-create/config";
 import type { Command } from "../command.js";
 import { formatTable } from "../format.js";
 

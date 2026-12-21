@@ -1,4 +1,4 @@
-import { findWorkspaceRoot } from "@microservice-scapfold/config";
+import { findWorkspaceRoot } from "@microservice-create/config";
 import type { Command } from "../command.js";
 import { requireRootScript, runNpm } from "../lib/workspace-scripts.js";
 
@@ -19,7 +19,7 @@ export const buildCommand: Command = {
   ],
   examples: [
     "microservice-create build",
-    "microservice-create build --workspace @microservice-scapfold/user-service",
+    "microservice-create build --workspace @microservice-create/user-service",
   ],
   run(invocation, context) {
     const root = findWorkspaceRoot(context.cwd);

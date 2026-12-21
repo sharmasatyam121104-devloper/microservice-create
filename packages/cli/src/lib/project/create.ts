@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { serviceRegistrySchema } from "@microservice-scapfold/config";
+import { serviceRegistrySchema } from "@microservice-create/config";
 import { toDatabaseIdentifier } from "../generator/names.js";
 import { renderTemplate, replaceMarkedBlocks } from "../generator/render.js";
 import {

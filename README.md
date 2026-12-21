@@ -80,7 +80,7 @@ Generation runs `prisma generate` automatically and tries `prisma db push`. The 
 ```powershell
 docker ps
 docker inspect my-postgres | Select-String POSTGRES_PASSWORD
-docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_scapfold_orders;"
+docker exec -it my-postgres psql -U postgres -c "CREATE DATABASE microservice_create_orders;"
 npx prisma db push --schema=apps/services/orders-service/prisma/schema.prisma
 npx prisma generate --schema=apps/services/orders-service/prisma/schema.prisma
 ```
@@ -114,15 +114,15 @@ With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on ht
 
 | Package                               | Purpose                                                             |
 | ------------------------------------- | ------------------------------------------------------------------- |
-| `@microservice-scapfold/config`       | Environment loading, validation, byte-size parsing, workspace paths |
-| `@microservice-scapfold/errors`       | Error classes, normalization, Express error middleware              |
-| `@microservice-scapfold/logger`       | Pino logger factory, HTTP logger, redaction, file rotation          |
-| `@microservice-scapfold/shared-types` | Common response, health, and readiness types                        |
-| `@microservice-scapfold/database`     | MongoDB, PostgreSQL, and MySQL adapters with connect retries        |
-| `@microservice-scapfold/http-client`  | HTTP client with retries, timeouts, and a circuit breaker           |
-| `@microservice-scapfold/messaging`    | RabbitMQ publisher/subscriber with a JSON envelope                  |
-| `@microservice-scapfold/security`     | Rate limiter and body size limit middlewares                        |
-| `@microservice-scapfold/telemetry`    | Opt-in OpenTelemetry tracing (disabled by default)                  |
+| `@microservice-create/config`       | Environment loading, validation, byte-size parsing, workspace paths |
+| `@microservice-create/errors`       | Error classes, normalization, Express error middleware              |
+| `@microservice-create/logger`       | Pino logger factory, HTTP logger, redaction, file rotation          |
+| `@microservice-create/shared-types` | Common response, health, and readiness types                        |
+| `@microservice-create/database`     | MongoDB, PostgreSQL, and MySQL adapters with connect retries        |
+| `@microservice-create/http-client`  | HTTP client with retries, timeouts, and a circuit breaker           |
+| `@microservice-create/messaging`    | RabbitMQ publisher/subscriber with a JSON envelope                  |
+| `@microservice-create/security`     | Rate limiter and body size limit middlewares                        |
+| `@microservice-create/telemetry`    | Opt-in OpenTelemetry tracing (disabled by default)                  |
 
 - A reference API gateway (`apps/api-gateway`) that every created project receives.
 - A single-page documentation site at [`docs/index.html`](docs/index.html) covering Quick Start, CLI commands, auth, architecture, folder structure, and FAQ.
@@ -130,10 +130,10 @@ With `npm run dev:auth` only, the CLI warns: "Gateway is NOT running. Test on ht
 ## Repository structure
 
 ```text
-microservice-scapfold/
+microservice-create/
   packages/
     cli/                 # microservice-create: source, tests, templates/, scaffold/
-    config/              # @microservice-scapfold/config (published with the CLI)
+    config/              # @microservice-create/config (published with the CLI)
     database/            # shared framework packages (consumed from source
     errors/              #   by created projects, private to this repo)
     http-client/
@@ -194,7 +194,7 @@ Inside this repository, `microservice-create create` copies directly from the wo
 
 ## Publishing
 
-`microservice-create` ships `dist`, `templates`, and `scaffold` (see `files` in `packages/cli/package.json`). Its only npm dependency is `@microservice-scapfold/config`.
+`microservice-create` ships `dist`, `templates`, and `scaffold` (see `files` in `packages/cli/package.json`). Its only npm dependency is `@microservice-create/config`.
 
 ```powershell
 # 1. Verify everything
@@ -206,10 +206,10 @@ npm run build:scaffold
 
 # 2. Inspect what will be uploaded
 npm pack --dry-run --workspace microservice-create
-npm pack --dry-run --workspace @microservice-scapfold/config
+npm pack --dry-run --workspace @microservice-create/config
 
 # 3. Publish the dependency first, then the CLI
-npm publish --workspace @microservice-scapfold/config
+npm publish --workspace @microservice-create/config
 npm publish --workspace microservice-create
 ```
 
@@ -255,7 +255,7 @@ Before deploying generated projects to production:
 4. Replace the permissive local CORS settings with explicit allowed origins.
 5. Implement authentication and authorization in the auth service and protect service-to-service calls.
 6. Add network policies or private networking so internal services and MongoDB are not publicly reachable.
-7. Configure centralized log collection, alerting, metrics, and tracing. The `@microservice-scapfold/telemetry` package provides opt-in OpenTelemetry tracing (`initTelemetry`), but a collector and instrumentation wiring still have to be configured.
+7. Configure centralized log collection, alerting, metrics, and tracing. The `@microservice-create/telemetry` package provides opt-in OpenTelemetry tracing (`initTelemetry`), but a collector and instrumentation wiring still have to be configured.
 8. Tune the default per-service rate limits (`RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`) per client and endpoint, and add request quotas where needed.
 9. Add dependency scanning, image scanning, and a patched base image update process.
 10. Add backup and restore tests for every database.

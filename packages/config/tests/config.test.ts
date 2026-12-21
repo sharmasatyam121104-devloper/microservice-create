@@ -48,7 +48,7 @@ describe("service registry schema", () => {
         {
           name: "api-gateway",
           type: "gateway",
-          packageName: "@microservice-scapfold/api-gateway",
+          packageName: "@microservice-create/api-gateway",
           directory: "apps/api-gateway",
           port: 4000,
           internalUrl: "http://api-gateway:4000",
@@ -58,7 +58,7 @@ describe("service registry schema", () => {
         {
           name: "auth-service",
           type: "service",
-          packageName: "@microservice-scapfold/auth-service",
+          packageName: "@microservice-create/auth-service",
           directory: "apps/services/auth-service",
           port: 4004,
           internalUrl: "http://auth-service:4004",
@@ -86,7 +86,7 @@ describe("service registry schema", () => {
         {
           name: "api-gateway",
           type: "gateway",
-          packageName: "@microservice-scapfold/api-gateway",
+          packageName: "@microservice-create/api-gateway",
           directory: "apps/api-gateway",
           port: 4000,
           internalUrl: "http://api-gateway:4000",
@@ -96,7 +96,7 @@ describe("service registry schema", () => {
         {
           name: "auth-service",
           type: "service",
-          packageName: "@microservice-scapfold/auth-service",
+          packageName: "@microservice-create/auth-service",
           directory: "apps/services/auth-service",
           port: 4004,
           internalUrl: "http://auth-service:4004",

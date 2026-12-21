@@ -1,6 +1,6 @@
 # microservice-create
 
-CLI to create and manage microservice-scapfold projects and services.
+CLI to create and manage microservice-create projects and services.
 
 ## Quick Start
 
@@ -48,7 +48,7 @@ The package ships three directories:
 - `templates/` — project, service, module, and artifact templates.
 - `scaffold/` — the packaged workspace source (`scripts/`, `packages/`, `apps/api-gateway`, root config files) that `create` copies into new projects.
 
-Its only npm dependency is [`@microservice-scapfold/config`](https://www.npmjs.com/package/@microservice-scapfold/config).
+Its only npm dependency is [`@microservice-create/config`](https://www.npmjs.com/package/@microservice-create/config).
 
 ## Requirements
 
