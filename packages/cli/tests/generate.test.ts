@@ -8,6 +8,7 @@ import {
   promptDatabase,
   type GenerationPlan,
 } from "../src/lib/generator/index.js";
+import { readEnvValueFromContent } from "../src/lib/generator/env-prompts.js";
 import { run } from "../src/run.js";
 import { createCapturedIo, stderrText, stdoutText } from "./helpers.js";
 
@@ -272,7 +273,7 @@ describe("planGeneration", () => {
     expect(generatedFile(plan, "package.json")).toContain('"redis": "4.7.0"');
     expect(modifiedFile(plan, "docker-compose.yml")).toContain("MONGODB_URI:");
     expect(modifiedFile(plan, "docker-compose.yml")).toContain(
-      "REDIS_URL: ${REDIS_URL:-redis://redis:6379}",
+      "REDIS_URL: ${DOCKER_REDIS_URL:-${REDIS_URL:-redis://redis:6379}}",
     );
   });
 
@@ -328,8 +329,7 @@ describe("planGeneration", () => {
     expect(generatedFile(plan, "package.json")).toContain('"jsonwebtoken": "9.0.3"');
     expect(generatedFile(plan, ".env.example")).toContain("JWT_SECRET");
 
-    const rootEnv = modifiedFile(plan, ".env");
-    const authEnv = generatedFile(plan, ".env");
+    const rootEnv = modifiedFile(plan, ".env");    const authEnv = generatedFile(plan, ".env");
     const rootSecret = rootEnv.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
     const authSecret = authEnv.match(/^JWT_SECRET=(.+)$/m)?.[1] ?? "";
     expect(plan.jwtSecretGenerated).toBe(true);
@@ -357,6 +357,58 @@ describe("planGeneration", () => {
     expect(readFileSync(path.join(root, ".env"), "utf8")).toBe(
       "JWT_SECRET=user-provided-custom-secret\nCUSTOM_VALUE=preserved\n",
     );
+  });
+
+  it("maps a local Redis URL for Docker without changing the root REDIS_URL", () => {
+    const root = createFixtureWorkspace();
+    writeFileSync(path.join(root, ".env"), "REDIS_URL=redis://127.0.0.1:6379\n");
+
+    const plan = planGeneration(
+      {
+        name: "billing",
+        database: "mongodb",
+        exposeInDev: true,
+        dryRun: true,
+        envValues: {
+          MONGODB_URI: "mongodb://127.0.0.1:27017",
+          REDIS_URL: "redis://127.0.0.1:6379",
+        },
+      },
+      root,
+    );
+
+    const rootEnv = modifiedFile(plan, ".env");
+    expect(rootEnv).toContain("REDIS_URL=redis://127.0.0.1:6379");
+    expect(rootEnv).toContain("DOCKER_REDIS_URL=redis://host.docker.internal:6379");
+  });
+
+  it("keeps an external Redis URL unchanged for Docker", () => {
+    const root = createFixtureWorkspace();
+    writeFileSync(path.join(root, ".env"), "REDIS_URL=rediss://default:pass@example.upstash.io:6379\n");
+
+    const plan = planGeneration(
+      {
+        name: "billing",
+        database: "mongodb",
+        exposeInDev: true,
+        dryRun: true,
+        envValues: {
+          MONGODB_URI: "mongodb://127.0.0.1:27017",
+          REDIS_URL: "rediss://default:pass@example.upstash.io:6379",
+        },
+      },
+      root,
+    );
+
+    const rootEnv = modifiedFile(plan, ".env");
+    expect(rootEnv).toContain("REDIS_URL=rediss://default:pass@example.upstash.io:6379");
+    expect(rootEnv).toContain("DOCKER_REDIS_URL=rediss://default:pass@example.upstash.io:6379");
+    expect(
+      readEnvValueFromContent(
+        "REDIS_URL=rediss://default:pass@example.upstash.io:6379\n",
+        "REDIS_URL",
+      ),
+    ).toBe("rediss://default:pass@example.upstash.io:6379");
   });
 });
 
@@ -454,7 +506,7 @@ describe("generateService", () => {
     const compose = readFileSync(path.join(root, "docker-compose.yml"), "utf8");
     expect(compose).toContain("billing-service:");
     expect(compose).toContain("BILLING_SERVICE_URL: http://billing-service:4004");
-    expect(compose).toContain("REDIS_URL: ${REDIS_URL:-redis://redis:6379}");
+    expect(compose).toContain("REDIS_URL: ${DOCKER_REDIS_URL:-${REDIS_URL:-redis://redis:6379}}");
     expect(compose).toContain("      redis:\n        condition: service_healthy");
 
     expect(commands.map((args) => args.join(" "))).toEqual([

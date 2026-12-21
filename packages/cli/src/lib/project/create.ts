@@ -20,6 +20,7 @@ import {
 import type { LogFunction, RunCommand } from "../generator/execute.js";
 import { createNpmRunner } from "../generator/execute.js";
 import {
+  dockerRedisUrl,
   ensureGitignoreHasEnv,
   generateJwtSecret,
   isUsableJwtSecret,
@@ -105,9 +106,12 @@ function applyEnvValues(content: string, envValues: EnvPromptValues | undefined)
   for (const [key, value] of Object.entries(envValues)) {
     if (value) {
       const envKey = key as "MONGODB_URI" | "DATABASE_URL" | "REDIS_URL";
-      const finalValue =
-        envKey === "REDIS_URL" ? value : splitDatabaseFromUrl(value).serverUrl;
-      next = upsertEnvContent(next, envKey, finalValue);
+      if (envKey === "REDIS_URL") {
+        next = upsertEnvContent(next, envKey, value);
+        next = upsertEnvContent(next, "DOCKER_REDIS_URL", dockerRedisUrl(value));
+      } else {
+        next = upsertEnvContent(next, envKey, splitDatabaseFromUrl(value).serverUrl);
+      }
     }
   }
   // When user chose one DB, drop the other DB key to avoid confusion.

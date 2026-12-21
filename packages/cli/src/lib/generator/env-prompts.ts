@@ -35,6 +35,23 @@ export function isUsableJwtSecret(value: string | undefined): value is string {
   );
 }
 
+export function dockerRedisUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1" && host !== "[::1]") {
+      return value;
+    }
+    parsed.hostname = "host.docker.internal";
+    return parsed.toString();
+  } catch {
+    return value.replace(
+      /:\/\/(localhost|127\.0\.0\.1|\[::1\])(?=[:/?#]|$)/i,
+      "://host.docker.internal",
+    );
+  }
+}
+
 export interface EnvPromptValues {
   readonly MONGODB_URI?: string;
   readonly DATABASE_URL?: string;
@@ -393,7 +410,7 @@ export function readEnvValueFromContent(content: string, key: EnvUrlKey | string
   const raw = match[1].trim();
   if (!raw) return undefined;
   // ignore obvious placeholders
-  if (raw.includes("<") || raw.includes("YOUR_") || raw.includes("example")) return undefined;
+  if (raw.includes("<") || raw.includes("YOUR_")) return undefined;
   return raw;
 }
 

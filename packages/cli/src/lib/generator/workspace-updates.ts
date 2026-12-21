@@ -57,7 +57,9 @@ function renderGeneratedServiceBlock(service: RegisteredService): string {
             : `    # MONGODB_URI: \${MONGODB_URI:-mongodb://mongo:27017/${databaseName}}\n    MONGODB_URI: \${${dockerServiceEnvKey(service, "MONGODB_URI")}:-mongodb://mongo:27017/${databaseName}}`,
         ]
       : []),
-    ...(hasRedis ? ["    REDIS_URL: ${REDIS_URL:-redis://redis:6379}"] : []),
+    ...(hasRedis
+      ? ["    REDIS_URL: ${DOCKER_REDIS_URL:-${REDIS_URL:-redis://redis:6379}}"]
+      : []),
     ...(isAuth
       ? [
           "    JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the root .env}",

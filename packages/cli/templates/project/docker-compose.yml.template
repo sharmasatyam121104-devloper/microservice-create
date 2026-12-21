@@ -5,8 +5,9 @@ x-common-environment: &common-environment
   LOG_LEVEL: info
   LOG_TO_FILE: "false"
   # Root .env REDIS_URL is the single Redis used by all services.
-  # When REDIS_URL is unset, Compose falls back to the bundled redis service.
-  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+  # DOCKER_REDIS_URL maps localhost/127.0.0.1 to host.docker.internal for containers.
+  # When both are unset, Compose falls back to the bundled redis service.
+  REDIS_URL: ${DOCKER_REDIS_URL:-${REDIS_URL:-redis://redis:6379}}
 
 services:
   mongo:

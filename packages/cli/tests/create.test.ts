@@ -240,10 +240,35 @@ describe("createProject", () => {
     const keptEnv = readFileSync(path.join(cwd, "kept", ".env"), "utf8");
     expect(keptEnv).toContain("MONGODB_URI=mongodb://localhost:27017");
     expect(keptEnv).not.toContain("kept-database");
+    expect(keptEnv).toContain("REDIS_URL=redis://localhost:6379");
+    expect(keptEnv).toContain("DOCKER_REDIS_URL=redis://host.docker.internal:6379");
     expect(logs.join("\n")).toContain(
       "[WARN] Install failed. Project files are saved. Run npm install manually",
     );
     expect(logs.join("\n")).not.toContain("Rolled back changes.");
+  });
+
+  it("keeps an external Redis URL unchanged for Docker", () => {
+    const cwd = createTemporaryDirectory();
+    const externalUrl = "rediss://default:pass@example.upstash.io:6379";
+
+    createProject(
+      {
+        name: "externalredis",
+        install: false,
+        git: false,
+        dryRun: false,
+        envValues: {
+          MONGODB_URI: "mongodb://127.0.0.1:27017",
+          REDIS_URL: externalUrl,
+        },
+      },
+      { cwd, log: () => undefined },
+    );
+
+    const environment = readFileSync(path.join(cwd, "externalredis", ".env"), "utf8");
+    expect(environment).toContain(`REDIS_URL=${externalUrl}`);
+    expect(environment).toContain(`DOCKER_REDIS_URL=${externalUrl}`);
   });
 
   it("keeps an existing .env when npm install fails in the current directory", () => {

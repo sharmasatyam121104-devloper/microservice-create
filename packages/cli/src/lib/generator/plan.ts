@@ -17,6 +17,7 @@ import {
 } from "./names.js";
 import {
   dockerEnvKeyFor,
+  dockerRedisUrl,
   generateJwtSecret,
   isUsableJwtSecret,
   readEnvValueFromContent,
@@ -282,6 +283,7 @@ export function planGeneration(input: GenerateServiceInput, cwd: string): Genera
 
         if (envKey === "REDIS_URL") {
           rootEnv = upsertEnvContent(rootEnv, envKey, value);
+          rootEnv = upsertEnvContent(rootEnv, "DOCKER_REDIS_URL", dockerRedisUrl(value));
           rootEnv = removeEnvKey(rootEnv, `${String(envKey)}_LOCAL`);
           continue;
         }
